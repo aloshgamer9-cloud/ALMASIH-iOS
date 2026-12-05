@@ -1,4 +1,3 @@
-
 import SwiftUI
 import Foundation
 import Network
@@ -43,11 +42,17 @@ private final class NetworkStatusObserver: ObservableObject {
 
             if path.status == .satisfied {
                 if path.usesInterfaceType(.wifi) {
-                    result = isArabic ? "متصل عبر Wi-Fi" : "Connected via Wi-Fi"
+                    result = isArabic
+                        ? "متصل عبر Wi-Fi"
+                        : "Connected via Wi-Fi"
                 } else if path.usesInterfaceType(.cellular) {
-                    result = isArabic ? "متصل عبر بيانات الهاتف" : "Connected via Cellular"
+                    result = isArabic
+                        ? "متصل عبر بيانات الهاتف"
+                        : "Connected via Cellular"
                 } else {
-                    result = isArabic ? "متصل بالشبكة" : "Connected"
+                    result = isArabic
+                        ? "متصل بالشبكة"
+                        : "Connected"
                 }
             } else {
                 result = isArabic ? "غير متصل" : "Disconnected"
@@ -74,7 +79,9 @@ private final class NetworkStatusObserver: ObservableObject {
             string: "https://www.apple.com/library/test/success.html"
         ) else {
             isChecking = false
-            internetStatus = isArabic ? "تعذر بدء الفحص" : "Unable to start test"
+            internetStatus = isArabic
+                ? "تعذر بدء الفحص"
+                : "Unable to start test"
             return
         }
 
@@ -112,10 +119,15 @@ private final class NetworkStatusObserver: ObservableObject {
                     return
                 }
 
-                self.responseTime = String(format: "%.0f ms", elapsed)
+                self.responseTime = String(
+                    format: "%.0f ms",
+                    elapsed
+                )
 
                 self.internetStatus = (200...399).contains(http.statusCode)
-                    ? (isArabic ? "الإنترنت يعمل" : "Internet is working")
+                    ? (isArabic
+                        ? "الإنترنت يعمل"
+                        : "Internet is working")
                     : (isArabic
                         ? "رمز الاستجابة: \(http.statusCode)"
                         : "Response code: \(http.statusCode)")
@@ -132,6 +144,7 @@ private final class NetworkStatusObserver: ObservableObject {
         isSpeedTesting = true
         downloadSpeed = "—"
         uploadSpeed = "—"
+
         speedTestMessage = isArabic
             ? "جاري اختبار السرعة..."
             : "Testing speed..."
@@ -140,7 +153,9 @@ private final class NetworkStatusObserver: ObservableObject {
             string: "\(backendURL)/speed/download?bytes=\(testBytes)"
         ) else {
             finishSpeedTest(
-                message: isArabic ? "رابط الخادم غير صالح" : "Invalid server URL"
+                message: isArabic
+                    ? "رابط الخادم غير صالح"
+                    : "Invalid server URL"
             )
             return
         }
@@ -154,6 +169,7 @@ private final class NetworkStatusObserver: ObservableObject {
         let downloadTask = URLSession.shared.dataTask(
             with: request
         ) { [weak self] data, response, error in
+
             guard let self = self else { return }
 
             guard error == nil,
@@ -161,6 +177,7 @@ private final class NetworkStatusObserver: ObservableObject {
                   let http = response as? HTTPURLResponse,
                   http.statusCode == 200,
                   data.count == self.testBytes else {
+
                 DispatchQueue.main.async {
                     self.finishSpeedTest(
                         message: isArabic
@@ -171,13 +188,22 @@ private final class NetworkStatusObserver: ObservableObject {
                 return
             }
 
-            let elapsed = max(Date().timeIntervalSince(downloadStart), 0.001)
-            let speed = Double(data.count) * 8 / elapsed / 1_000_000
+            let elapsed = max(
+                Date().timeIntervalSince(downloadStart),
+                0.001
+            )
+
+            let speed =
+                Double(data.count) * 8 / elapsed / 1_000_000
 
             DispatchQueue.main.async {
                 guard self.isSpeedTesting else { return }
 
-                self.downloadSpeed = String(format: "%.2f Mbps", speed)
+                self.downloadSpeed = String(
+                    format: "%.2f Mbps",
+                    speed
+                )
+
                 self.speedTestMessage = isArabic
                     ? "جاري اختبار الرفع..."
                     : "Testing upload..."
@@ -198,14 +224,17 @@ private final class NetworkStatusObserver: ObservableObject {
 
             var uploadRequest = URLRequest(url: uploadURL)
             uploadRequest.httpMethod = "POST"
+
             uploadRequest.setValue(
                 "application/octet-stream",
                 forHTTPHeaderField: "Content-Type"
             )
+
             uploadRequest.httpBody = Data(
                 repeating: 65,
                 count: self.testBytes
             )
+
             uploadRequest.timeoutInterval = 20
 
             let uploadStart = Date()
@@ -224,6 +253,7 @@ private final class NetworkStatusObserver: ObservableObject {
                       let receivedBytes = json["receivedBytes"] as? Int,
                       receivedBytes == self.testBytes,
                       json["status"] as? String == "success" else {
+
                     DispatchQueue.main.async {
                         self.finishSpeedTest(
                             message: isArabic
@@ -239,15 +269,16 @@ private final class NetworkStatusObserver: ObservableObject {
                     0.001
                 )
 
-                let uploadSpeed =
-                    Double(receivedBytes) * 8 / uploadElapsed / 1_000_000
+                let uploadResult =
+                    Double(receivedBytes) * 8 /
+                    uploadElapsed / 1_000_000
 
                 DispatchQueue.main.async {
                     guard self.isSpeedTesting else { return }
 
                     self.uploadSpeed = String(
                         format: "%.2f Mbps",
-                        uploadSpeed
+                        uploadResult
                     )
 
                     self.finishSpeedTest(
@@ -296,5 +327,643 @@ private final class NetworkStatusObserver: ObservableObject {
         monitor?.cancel()
         internetTask?.cancel()
         speedTasks.forEach { $0.cancel() }
+    }
+}
+
+// MARK: - Tools Main View
+
+struct ToolsView: View {
+    @AppStorage("appLanguage") private var appLanguage = "ar"
+
+    private var isArabic: Bool {
+        appLanguage == "ar"
+    }
+
+    private var tools: [ALMASIHTool] {
+        let names = isArabic
+            ? [
+                "فحص الاتصال والشبكة",
+                "معلومات الجهاز",
+                "مساحة التخزين",
+                "حالة البطارية",
+                "إعدادات التطبيق"
+            ]
+            : [
+                "Network Check",
+                "Device Information",
+                "Storage",
+                "Battery Status",
+                "App Settings"
+            ]
+
+        let icons = [
+            "wifi",
+            "iphone",
+            "internaldrive",
+            "battery.100",
+            "gearshape"
+        ]
+
+        return names.enumerated().map { index, name in
+            ALMASIHTool(
+                id: index,
+                title: name,
+                icon: icons[index]
+            )
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.black.ignoresSafeArea()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        Text("TOOLS")
+                            .font(.largeTitle.bold())
+                            .tracking(3)
+                            .foregroundColor(.white)
+
+                        Text(
+                            isArabic
+                                ? "مركز أدوات ALMASIH"
+                                : "ALMASIH Tools Center"
+                        )
+                        .foregroundColor(.gray)
+
+                        ForEach(tools) { tool in
+                            NavigationLink {
+                                ToolDetailView(
+                                    tool: tool,
+                                    isArabic: isArabic
+                                )
+                            } label: {
+                                HStack(spacing: 15) {
+                                    Image(systemName: tool.icon)
+                                        .font(.title2)
+                                        .foregroundColor(.white)
+                                        .frame(width: 48, height: 48)
+                                        .background(
+                                            Color.white.opacity(0.1)
+                                        )
+                                        .clipShape(
+                                            RoundedRectangle(cornerRadius: 12)
+                                        )
+
+                                    Text(tool.title)
+                                        .font(.headline)
+                                        .foregroundColor(.white)
+
+                                    Spacer()
+
+                                    Image(systemName: "chevron.left")
+                                        .foregroundColor(.gray)
+                                }
+                                .padding()
+                                .frame(maxWidth: .infinity)
+                                .background(
+                                    Color.white.opacity(0.07)
+                                )
+                                .clipShape(
+                                    RoundedRectangle(cornerRadius: 16)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier(
+                                "tool_button_\(tool.id)"
+                            )
+                        }
+                    }
+                    .padding()
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .environment(
+            \.layoutDirection,
+            isArabic ? .rightToLeft : .leftToRight
+        )
+        .preferredColorScheme(.dark)
+    }
+}
+
+// MARK: - Tool Details
+
+private struct ToolDetailView: View {
+    let tool: ALMASIHTool
+    let isArabic: Bool
+
+    @StateObject private var network = NetworkStatusObserver()
+
+    @State private var batteryLevel: Float = -1
+    @State private var batteryState = UIDevice.BatteryState.unknown
+
+    @State private var totalStorage: Int64 = 0
+    @State private var availableStorage: Int64 = 0
+    @State private var storageAvailable = false
+
+    private var batteryPercentage: String {
+        guard batteryLevel >= 0 else {
+            return isArabic ? "غير متاح" : "Unavailable"
+        }
+
+        return "\(Int(batteryLevel * 100))%"
+    }
+
+    private var usedStorage: Int64 {
+        max(0, totalStorage - availableStorage)
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            ScrollView {
+                VStack(spacing: 22) {
+                    Image(systemName: tool.icon)
+                        .font(.system(size: 45))
+                        .foregroundColor(.white)
+                        .padding(.top, 25)
+
+                    switch tool.id {
+                    case 0:
+                        networkInformation
+                    case 1:
+                        deviceInformation
+                    case 2:
+                        storageInformation
+                    case 3:
+                        batteryInformation
+                    case 4:
+                        settingsInformation
+                    default:
+                        Text(
+                            isArabic
+                                ? "الأداة غير متاحة"
+                                : "Tool unavailable"
+                        )
+                        .foregroundColor(.white)
+                    }
+                }
+                .padding()
+            }
+        }
+        .navigationTitle(tool.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .environment(
+            \.layoutDirection,
+            isArabic ? .rightToLeft : .leftToRight
+        )
+        .preferredColorScheme(.dark)
+        .onAppear {
+            if tool.id == 0 {
+                network.start(isArabic: isArabic)
+                network.checkInternet(isArabic: isArabic)
+            }
+
+            if tool.id == 2 {
+                refreshStorage()
+            }
+
+            if tool.id == 3 {
+                UIDevice.current.isBatteryMonitoringEnabled = true
+                refreshBattery()
+            }
+        }
+        .onDisappear {
+            network.stop()
+
+            if tool.id == 3 {
+                UIDevice.current.isBatteryMonitoringEnabled = false
+            }
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIDevice.batteryLevelDidChangeNotification
+            )
+        ) { _ in
+            if tool.id == 3 {
+                refreshBattery()
+            }
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIDevice.batteryStateDidChangeNotification
+            )
+        ) { _ in
+            if tool.id == 3 {
+                refreshBattery()
+            }
+        }
+    }
+
+    // MARK: Network
+
+    private var networkInformation: some View {
+        VStack(spacing: 18) {
+            infoRow(
+                isArabic ? "حالة الشبكة" : "Network Status",
+                network.networkStatus,
+                identifier: "network_status"
+            )
+
+            infoRow(
+                isArabic ? "حالة الإنترنت" : "Internet Status",
+                network.internetStatus,
+                identifier: "network_internet_status"
+            )
+
+            infoRow(
+                isArabic ? "زمن استجابة HTTPS" : "HTTPS Response Time",
+                network.responseTime,
+                identifier: "network_response_time"
+            )
+
+            Button {
+                network.checkInternet(isArabic: isArabic)
+            } label: {
+                HStack {
+                    if network.isChecking {
+                        ProgressView()
+                            .tint(.white)
+                    }
+
+                    Text(
+                        isArabic
+                            ? "إعادة فحص الاتصال"
+                            : "Check Connection Again"
+                    )
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .foregroundColor(.white)
+                .background(Color.white.opacity(0.15))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+            .disabled(network.isChecking)
+            .accessibilityIdentifier("network_check_button")
+
+            Divider()
+                .overlay(Color.gray.opacity(0.4))
+
+            Text(isArabic ? "اختبار سرعة الإنترنت" : "Internet Speed Test")
+                .font(.headline)
+                .foregroundColor(.white)
+
+            infoRow(
+                isArabic ? "سرعة التنزيل" : "Download Speed",
+                network.downloadSpeed,
+                identifier: "download_speed"
+            )
+
+            infoRow(
+                isArabic ? "سرعة الرفع" : "Upload Speed",
+                network.uploadSpeed,
+                identifier: "upload_speed"
+            )
+
+            Text(network.speedTestMessage)
+                .font(.caption)
+                .foregroundColor(.gray)
+                .multilineTextAlignment(.center)
+
+            Button {
+                network.runSpeedTest(isArabic: isArabic)
+            } label: {
+                HStack {
+                    if network.isSpeedTesting {
+                        ProgressView()
+                            .tint(.white)
+                    }
+
+                    Text(
+                        isArabic
+                            ? "بدء اختبار السرعة"
+                            : "Start Speed Test"
+                    )
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .foregroundColor(.white)
+                .background(Color.white.opacity(0.15))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+            .disabled(network.isSpeedTesting)
+            .accessibilityIdentifier("speed_test_button")
+
+            Text(
+                isArabic
+                    ? "اختبار السرعة يستخدم خادم ALMASIH ويرسل ويستقبل بيانات اختبار محدودة."
+                    : "The speed test uses the ALMASIH server and transfers a limited test payload."
+            )
+            .font(.caption)
+            .foregroundColor(.gray)
+            .multilineTextAlignment(.center)
+
+            Text(
+                isArabic
+                    ? "زمن استجابة HTTPS ليس Ping حقيقياً."
+                    : "HTTPS response time is not true ICMP ping."
+            )
+            .font(.caption2)
+            .foregroundColor(.gray)
+            .multilineTextAlignment(.center)
+        }
+    }
+
+    // MARK: Device Information
+
+    private var deviceInformation: some View {
+        VStack(spacing: 16) {
+            infoRow(
+                isArabic ? "نوع الجهاز" : "Device Type",
+                UIDevice.current.model
+            )
+
+            infoRow(
+                isArabic ? "معرّف طراز الجهاز" : "Device Model Identifier",
+                deviceModelIdentifier
+            )
+
+            infoRow(
+                isArabic ? "نظام التشغيل" : "Operating System",
+                UIDevice.current.systemName
+            )
+
+            infoRow(
+                isArabic ? "إصدار النظام" : "System Version",
+                UIDevice.current.systemVersion
+            )
+
+            infoRow(
+                isArabic ? "عدد الأنوية المنطقية" : "Logical CPU Cores",
+                "\(ProcessInfo.processInfo.processorCount)"
+            )
+
+            infoRow(
+                isArabic ? "الأنوية المتاحة حالياً" : "Active CPU Cores",
+                "\(ProcessInfo.processInfo.activeProcessorCount)"
+            )
+
+            infoRow(
+                isArabic ? "الذاكرة الفيزيائية" : "Physical Memory",
+                formatBytes(
+                    Int64(ProcessInfo.processInfo.physicalMemory)
+                )
+            )
+
+            infoRow(
+                isArabic ? "حالة حرارة الجهاز" : "Thermal State",
+                thermalStateText
+            )
+        }
+    }
+
+    private var deviceModelIdentifier: String {
+        var systemInfo = utsname()
+        uname(&systemInfo)
+
+        return withUnsafePointer(to: &systemInfo.machine) {
+            $0.withMemoryRebound(
+                to: CChar.self,
+                capacity: MemoryLayout.size(
+                    ofValue: systemInfo.machine
+                )
+            ) {
+                String(cString: $0)
+            }
+        }
+    }
+
+    private var thermalStateText: String {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal:
+            return isArabic ? "طبيعية" : "Nominal"
+        case .fair:
+            return isArabic ? "معتدلة" : "Fair"
+        case .serious:
+            return isArabic ? "مرتفعة" : "Serious"
+        case .critical:
+            return isArabic ? "حرجة" : "Critical"
+        @unknown default:
+            return isArabic ? "غير معروفة" : "Unknown"
+        }
+    }
+
+    // MARK: Storage
+
+    private var storageInformation: some View {
+        VStack(spacing: 16) {
+            if storageAvailable {
+                infoRow(
+                    isArabic ? "السعة الكلية" : "Total Capacity",
+                    formatBytes(totalStorage)
+                )
+
+                infoRow(
+                    isArabic ? "المساحة المستخدمة" : "Used Capacity",
+                    formatBytes(usedStorage)
+                )
+
+                infoRow(
+                    isArabic ? "المساحة المتاحة" : "Available Capacity",
+                    formatBytes(availableStorage)
+                )
+
+                if totalStorage > 0 {
+                    ProgressView(
+                        value: Double(usedStorage),
+                        total: Double(totalStorage)
+                    )
+                    .tint(.white)
+
+                    Text(
+                        isArabic
+                            ? "هذه قراءة لسعة وحدة التخزين التي يعرضها iOS، وقد تختلف عن السعة التسويقية للجهاز."
+                            : "This is the storage capacity reported by iOS and may differ from the device's advertised capacity."
+                    )
+                    .font(.caption)
+                    .foregroundColor(.gray)
+                    .multilineTextAlignment(.center)
+                }
+            } else {
+                Text(
+                    isArabic
+                        ? "تعذر قراءة معلومات التخزين"
+                        : "Unable to read storage information"
+                )
+                .foregroundColor(.gray)
+            }
+
+            Button {
+                refreshStorage()
+            } label: {
+                Text(
+                    isArabic
+                        ? "تحديث التخزين"
+                        : "Refresh Storage"
+                )
+                .frame(maxWidth: .infinity)
+                .padding()
+                .foregroundColor(.white)
+                .background(Color.white.opacity(0.15))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+
+    private func refreshStorage() {
+        do {
+            let url = URL(fileURLWithPath: NSHomeDirectory())
+
+            let values = try url.resourceValues(forKeys: [
+                .volumeTotalCapacityKey,
+                .volumeAvailableCapacityKey
+            ])
+
+            guard let total = values.volumeTotalCapacity,
+                  let available = values.volumeAvailableCapacity,
+                  total > 0 else {
+                storageAvailable = false
+                return
+            }
+
+            totalStorage = Int64(total)
+            availableStorage = Int64(available)
+            storageAvailable = true
+        } catch {
+            storageAvailable = false
+        }
+    }
+
+    // MARK: Battery
+
+    private var batteryInformation: some View {
+        VStack(spacing: 16) {
+            infoRow(
+                isArabic ? "مستوى البطارية" : "Battery Level",
+                batteryPercentage
+            )
+
+            infoRow(
+                isArabic ? "حالة الشحن" : "Charging State",
+                batteryStateText
+            )
+
+            Button {
+                refreshBattery()
+            } label: {
+                Text(
+                    isArabic
+                        ? "تحديث البيانات"
+                        : "Refresh"
+                )
+                .frame(maxWidth: .infinity)
+                .padding()
+                .foregroundColor(.white)
+                .background(Color.white.opacity(0.15))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+
+            Text(
+                isArabic
+                    ? "تُحدّث البيانات عند توفر إشعارات البطارية من iOS."
+                    : "Battery information updates when iOS provides battery notifications."
+            )
+            .font(.caption)
+            .foregroundColor(.gray)
+            .multilineTextAlignment(.center)
+        }
+    }
+
+    private var batteryStateText: String {
+        switch batteryState {
+        case .charging:
+            return isArabic ? "قيد الشحن" : "Charging"
+        case .full:
+            return isArabic ? "ممتلئة" : "Full"
+        case .unplugged:
+            return isArabic ? "غير موصولة بالشاحن" : "Unplugged"
+        case .unknown:
+            return isArabic ? "غير معروف" : "Unknown"
+        @unknown default:
+            return isArabic ? "غير معروف" : "Unknown"
+        }
+    }
+
+    private func refreshBattery() {
+        batteryLevel = UIDevice.current.batteryLevel
+        batteryState = UIDevice.current.batteryState
+    }
+
+    // MARK: App Settings
+
+    private var settingsInformation: some View {
+        VStack(spacing: 18) {
+            Text(
+                isArabic
+                    ? "إعدادات تطبيق ALMASIH"
+                    : "ALMASIH App Settings"
+            )
+            .foregroundColor(.white)
+            .font(.headline)
+
+            Button {
+                guard let url = URL(
+                    string: UIApplication.openSettingsURLString
+                ) else {
+                    return
+                }
+
+                UIApplication.shared.open(url)
+            } label: {
+                HStack {
+                    Image(systemName: "gearshape")
+
+                    Text(
+                        isArabic
+                            ? "فتح إعدادات التطبيق"
+                            : "Open App Settings"
+                    )
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .foregroundColor(.white)
+                .background(Color.white.opacity(0.15))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+
+    // MARK: Shared UI
+
+    private func infoRow(
+        _ title: String,
+        _ value: String,
+        identifier: String? = nil
+    ) -> some View {
+        HStack {
+            Text(title)
+                .foregroundColor(.gray)
+
+            Spacer()
+
+            Text(value)
+                .foregroundColor(.white)
+                .multilineTextAlignment(.trailing)
+                .accessibilityIdentifier(identifier ?? "")
+        }
+        .padding()
+        .background(Color.white.opacity(0.07))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func formatBytes(_ bytes: Int64) -> String {
+        let formatter = ByteCountFormatter()
+        formatter.allowedUnits = [.useGB, .useMB]
+        formatter.countStyle = .file
+
+        return formatter.string(fromByteCount: bytes)
     }
 }
