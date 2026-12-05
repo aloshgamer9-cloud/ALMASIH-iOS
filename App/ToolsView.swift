@@ -368,19 +368,21 @@ private struct ToolDetailView: View {
         }
     }
 
-    private var deviceModelIdentifier: String {
-        var systemInfo = utsname()
-        uname(&systemInfo)
+private var deviceModelIdentifier: String {
+    var systemInfo = utsname()
+    uname(&systemInfo)
 
-        return withUnsafePointer(to: &systemInfo.machine) {
-            $0.withMemoryRebound(
-                to: CChar.self,
-                capacity: MemoryLayout.size(ofValue: systemInfo.machine)
-            ) {
-                String(cString: $0)
-            }
+    let machine = systemInfo.machine
+
+    return withUnsafePointer(to: machine) {
+        $0.withMemoryRebound(
+            to: CChar.self,
+            capacity: MemoryLayout.size(ofValue: machine)
+        ) {
+            String(cString: $0)
         }
     }
+}
 
     private var thermalStateText: String {
         switch ProcessInfo.processInfo.thermalState {
