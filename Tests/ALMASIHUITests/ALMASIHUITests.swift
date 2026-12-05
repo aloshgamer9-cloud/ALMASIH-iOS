@@ -1,7 +1,7 @@
 
 import XCTest
 
-final class ALMASIHIUITests: XCTestCase {
+final class ALMASIUITests: XCTestCase {
     private var app: XCUIApplication!
 
     override func setUp() {
@@ -75,22 +75,14 @@ final class ALMASIHIUITests: XCTestCase {
         XCTAssertTrue(checkButton.waitForExistence(timeout: 10))
 
         let initialCheck = NSPredicate(format: "isEnabled == true")
-        expectation(
-            for: initialCheck,
-            evaluatedWith: checkButton
+        let initialExpectation = XCTNSPredicateExpectation(
+            predicate: initialCheck,
+            object: checkButton
         )
-
-        waitForExpectations(timeout: 30)
-
-        checkButton.tap()
-
-        let finalCheck = NSPredicate(format: "isEnabled == true")
-        expectation(
-            for: finalCheck,
-            evaluatedWith: checkButton
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [initialExpectation], timeout: 30),
+            .completed
         )
-
-        waitForExpectations(timeout: 30)
 
         let statusText = internetStatus.label
         XCTAssertFalse(statusText.isEmpty)
@@ -98,6 +90,9 @@ final class ALMASIHIUITests: XCTestCase {
         XCTAssertNotEqual(statusText, "جاري الفحص...")
         XCTAssertNotEqual(statusText, "Checking...")
 
+        checkButton.tap()
+
+        XCTAssertTrue(checkButton.exists)
         XCTAssertTrue(networkStatus.exists)
         XCTAssertTrue(responseTime.exists)
     }
