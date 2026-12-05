@@ -1,478 +1,73 @@
 
-import SwiftUI
-import Foundation
-import Network
-import UIKit
-import Combine
+private var deviceInformation: some View {
+    VStack(spacing: 16) {
+        infoRow(
+            isArabic ? "نوع الجهاز" : "Device Type",
+            UIDevice.current.model
+        )
 
-private struct ALMASIHTool: Identifiable {
-    let id: Int
-    let title: String
-    let icon: String
-}
+        infoRow(
+            isArabic ? "معرّف طراز الجهاز" : "Device Model Identifier",
+            deviceModelIdentifier
+        )
 
-private final class NetworkStatusObserver: ObservableObject {
-    @Published var networkStatus = "—"
-    @Published var internetStatus = "—"
-    @Published var responseTime = "—"
-    @Published var isChecking = false
+        infoRow(
+            isArabic ? "نظام التشغيل" : "Operating System",
+            UIDevice.current.systemName
+        )
 
-    private var monitor: NWPathMonitor?
-    private var internetTask: URLSessionDataTask?
+        infoRow(
+            isArabic ? "إصدار النظام" : "System Version",
+            UIDevice.current.systemVersion
+        )
 
-    func start(isArabic: Bool) {
-        stop()
-        let newMonitor = NWPathMonitor()
-        monitor = newMonitor
+        infoRow(
+            isArabic ? "عدد الأنوية المنطقية" : "Logical CPU Cores",
+            "\(ProcessInfo.processInfo.processorCount)"
+        )
 
-        newMonitor.pathUpdateHandler = { [weak self] path in
-            let result: String
+        infoRow(
+            isArabic ? "الأنوية المتاحة حالياً" : "Active CPU Cores",
+            "\(ProcessInfo.processInfo.activeProcessorCount)"
+        )
 
-            if path.status == .satisfied {
-                if path.usesInterfaceType(.wifi) {
-                    result = isArabic ? "متصل عبر Wi-Fi" : "Connected via Wi-Fi"
-                } else if path.usesInterfaceType(.cellular) {
-                    result = isArabic ? "متصل عبر بيانات الهاتف" : "Connected via Cellular"
-                } else {
-                    result = isArabic ? "متصل بالشبكة" : "Connected"
-                }
-            } else {
-                result = isArabic ? "غير متصل" : "Disconnected"
-            }
+        infoRow(
+            isArabic ? "الذاكرة الفيزيائية" : "Physical Memory",
+            formatBytes(Int64(ProcessInfo.processInfo.physicalMemory))
+        )
 
-            DispatchQueue.main.async {
-                self?.networkStatus = result
-            }
-        }
-
-        newMonitor.start(queue: DispatchQueue(label: "ALMASIH.NetworkMonitor"))
-    }
-
-    func checkInternet(isArabic: Bool) {
-        internetTask?.cancel()
-        isChecking = true
-        internetStatus = isArabic ? "جاري الفحص..." : "Checking..."
-        responseTime = "—"
-
-        guard let url = URL(string: "https://www.apple.com/library/test/success.html") else {
-            isChecking = false
-            internetStatus = isArabic ? "تعذر بدء الفحص" : "Unable to start test"
-            return
-        }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.timeoutInterval = 8
-
-        let startTime = Date()
-
-        internetTask = URLSession.shared.dataTask(with: request) {
-            [weak self] _, response, error in
-
-            let elapsed = Date().timeIntervalSince(startTime) * 1000
-
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                self.isChecking = false
-
-                if error != nil {
-                    self.internetStatus = isArabic ? "تعذر الوصول إلى الإنترنت" : "Internet unavailable"
-                    self.responseTime = "—"
-                    return
-                }
-
-                guard let httpResponse = response as? HTTPURLResponse else {
-                    self.internetStatus = isArabic ? "استجابة غير صالحة" : "Invalid response"
-                    self.responseTime = "—"
-                    return
-                }
-
-                self.responseTime = String(format: "%.0f ms", elapsed)
-
-                if (200...399).contains(httpResponse.statusCode) {
-                    self.internetStatus = isArabic ? "الإنترنت يعمل" : "Internet is working"
-                } else {
-                    self.internetStatus = isArabic
-                        ? "رمز الاستجابة: \(httpResponse.statusCode)"
-                        : "Response code: \(httpResponse.statusCode)"
-                }
-            }
-        }
-
-        internetTask?.resume()
-    }
-
-    func stop() {
-        monitor?.cancel()
-        monitor = nil
-        internetTask?.cancel()
-        internetTask = nil
-        isChecking = false
-    }
-
-    deinit {
-        stop()
+        infoRow(
+            isArabic ? "حالة حرارة الجهاز" : "Thermal State",
+            thermalStateText
+        )
     }
 }
 
-struct ToolsView: View {
-    @AppStorage("appLanguage") private var appLanguage = "ar"
+private var deviceModelIdentifier: String {
+    var systemInfo = utsname()
+    uname(&systemInfo)
 
-    private var isArabic: Bool {
-        appLanguage == "ar"
-    }
-
-    private var tools: [ALMASIHTool] {
-        let names = isArabic
-            ? ["فحص الاتصال والشبكة", "معلومات الجهاز", "مساحة التخزين", "حالة البطارية", "إعدادات التطبيق"]
-            : ["Network Check", "Device Information", "Storage", "Battery Status", "App Settings"]
-
-        let icons = ["wifi", "iphone", "internaldrive", "battery.100", "gearshape"]
-
-        return names.enumerated().map { index, name in
-            ALMASIHTool(id: index, title: name, icon: icons[index])
+    return withUnsafePointer(to: &systemInfo.machine) {
+        $0.withMemoryRebound(
+            to: CChar.self,
+            capacity: MemoryLayout.size(ofValue: systemInfo.machine)
+        ) {
+            String(cString: $0)
         }
-    }
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.black.ignoresSafeArea()
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        Text("TOOLS")
-                            .font(.largeTitle.bold())
-                            .tracking(3)
-                            .foregroundColor(.white)
-
-                        Text(isArabic ? "مركز أدوات ALMASIH" : "ALMASIH Tools Center")
-                            .foregroundColor(.gray)
-
-                        ForEach(tools) { tool in
-                            NavigationLink {
-                                ToolDetailView(tool: tool, isArabic: isArabic)
-                            } label: {
-                                HStack(spacing: 15) {
-                                    Image(systemName: tool.icon)
-                                        .font(.title2)
-                                        .foregroundColor(.white)
-                                        .frame(width: 48, height: 48)
-                                        .background(Color.white.opacity(0.1))
-                                        .clipShape(RoundedRectangle(cornerRadius: 12))
-
-                                    Text(tool.title)
-                                        .font(.headline)
-                                        .foregroundColor(.white)
-
-                                    Spacer()
-
-                                    Image(systemName: "chevron.left")
-                                        .foregroundColor(.gray)
-                                }
-                                .padding()
-                                .frame(maxWidth: .infinity)
-                                .background(Color.white.opacity(0.07))
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("tool_button_\(tool.id)")
-                        }
-                    }
-                    .padding()
-                }
-            }
-            .toolbar(.hidden, for: .navigationBar)
-        }
-        .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
-        .preferredColorScheme(.dark)
     }
 }
 
-private struct ToolDetailView: View {
-    let tool: ALMASIHTool
-    let isArabic: Bool
-
-    @StateObject private var network = NetworkStatusObserver()
-    @State private var batteryLevel: Float = -1
-    @State private var batteryState = UIDevice.BatteryState.unknown
-    @State private var totalStorage: Int64 = 0
-    @State private var availableStorage: Int64 = 0
-    @State private var storageAvailable = false
-
-    private var batteryPercentage: String {
-        guard batteryLevel >= 0 else {
-            return isArabic ? "غير متاح" : "Unavailable"
-        }
-        return "\(Int(batteryLevel * 100))%"
-    }
-
-    private var usedStorage: Int64 {
-        max(0, totalStorage - availableStorage)
-    }
-
-    var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-
-            ScrollView {
-                VStack(spacing: 22) {
-                    Image(systemName: tool.icon)
-                        .font(.system(size: 45))
-                        .foregroundColor(.white)
-                        .padding(.top, 25)
-
-                    switch tool.id {
-                    case 0:
-                        networkInformation
-                    case 1:
-                        deviceInformation
-                    case 2:
-                        storageInformation
-                    case 3:
-                        batteryInformation
-                    case 4:
-                        settingsInformation
-                    default:
-                        Text(isArabic ? "الأداة غير متاحة" : "Tool unavailable")
-                            .foregroundColor(.white)
-                    }
-                }
-                .padding()
-            }
-        }
-        .navigationTitle(tool.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
-        .preferredColorScheme(.dark)
-        .onAppear {
-            if tool.id == 0 {
-                network.start(isArabic: isArabic)
-                network.checkInternet(isArabic: isArabic)
-            }
-
-            if tool.id == 2 {
-                refreshStorage()
-            }
-
-            if tool.id == 3 {
-                UIDevice.current.isBatteryMonitoringEnabled = true
-                refreshBattery()
-            }
-        }
-        .onDisappear {
-            network.stop()
-            if tool.id == 3 {
-                UIDevice.current.isBatteryMonitoringEnabled = false
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in
-            if tool.id == 3 { refreshBattery() }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in
-            if tool.id == 3 { refreshBattery() }
-        }
-    }
-
-    private var networkInformation: some View {
-        VStack(spacing: 18) {
-            infoRow(
-                isArabic ? "حالة الشبكة" : "Network Status",
-                network.networkStatus,
-                identifier: "network_status"
-            )
-
-            infoRow(
-                isArabic ? "حالة الإنترنت" : "Internet Status",
-                network.internetStatus,
-                identifier: "network_internet_status"
-            )
-
-            infoRow(
-                isArabic ? "زمن استجابة HTTPS" : "HTTPS Response Time",
-                network.responseTime,
-                identifier: "network_response_time"
-            )
-
-            Button {
-                network.checkInternet(isArabic: isArabic)
-            } label: {
-                HStack {
-                    if network.isChecking {
-                        ProgressView().tint(.white)
-                    }
-                    Text(isArabic ? "إعادة فحص الاتصال" : "Check Connection Again")
-                }
-                .frame(maxWidth: .infinity)
-                .padding()
-                .foregroundColor(.white)
-                .background(Color.white.opacity(0.15))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-            }
-            .disabled(network.isChecking)
-            .accessibilityIdentifier("network_check_button")
-
-            Text(isArabic
-                ? "يقيس هذا الاختبار زمن استجابة خادم HTTPS، وليس سرعة التنزيل أو Ping الحقيقي."
-                : "This measures HTTPS server response time, not download speed or true ICMP ping.")
-                .font(.caption)
-                .foregroundColor(.gray)
-                .multilineTextAlignment(.center)
-        }
-    }
-
-    private var deviceInformation: some View {
-        VStack(spacing: 16) {
-            infoRow(isArabic ? "نوع الجهاز" : "Device Type", UIDevice.current.model)
-            infoRow(isArabic ? "نظام التشغيل" : "Operating System", UIDevice.current.systemName)
-            infoRow(isArabic ? "إصدار النظام" : "System Version", UIDevice.current.systemVersion)
-            infoRow(isArabic ? "اسم التطبيق" : "Application", "ALMASIH")
-            infoRow(isArabic ? "المعمارية" : "Processor Architecture", "iOS Compatible")
-        }
-    }
-
-    private var storageInformation: some View {
-        VStack(spacing: 16) {
-            if storageAvailable {
-                infoRow(isArabic ? "السعة الكلية" : "Total Capacity", formatBytes(totalStorage))
-                infoRow(isArabic ? "المساحة المستخدمة" : "Used Capacity", formatBytes(usedStorage))
-                infoRow(isArabic ? "المساحة المتاحة" : "Available Capacity", formatBytes(availableStorage))
-
-                if totalStorage > 0 {
-                    ProgressView(value: Double(usedStorage), total: Double(totalStorage))
-                        .tint(.white)
-
-                    Text(isArabic
-                        ? "هذه قراءة لسعة وحدة التخزين التي يعرضها iOS، وقد تختلف عن السعة التسويقية للجهاز."
-                        : "This is the storage capacity reported by iOS and may differ from the device's advertised capacity.")
-                        .font(.caption)
-                        .foregroundColor(.gray)
-                        .multilineTextAlignment(.center)
-                }
-            } else {
-                Text(isArabic ? "تعذر قراءة معلومات التخزين" : "Unable to read storage information")
-                    .foregroundColor(.gray)
-            }
-
-            Button {
-                refreshStorage()
-            } label: {
-                Text(isArabic ? "تحديث التخزين" : "Refresh Storage")
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .foregroundColor(.white)
-                    .background(Color.white.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-            }
-        }
-    }
-
-    private func refreshStorage() {
-        do {
-            let url = URL(fileURLWithPath: NSHomeDirectory())
-            let values = try url.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey])
-
-            guard let total = values.volumeTotalCapacity,
-                  let available = values.volumeAvailableCapacity,
-                  total > 0 else {
-                storageAvailable = false
-                return
-            }
-
-            totalStorage = Int64(total)
-            availableStorage = Int64(available)
-            storageAvailable = true
-        } catch {
-            storageAvailable = false
-        }
-    }
-
-    private var batteryInformation: some View {
-        VStack(spacing: 16) {
-            infoRow(isArabic ? "مستوى البطارية" : "Battery Level", batteryPercentage)
-            infoRow(isArabic ? "حالة الشحن" : "Charging State", batteryStateText)
-
-            Button {
-                refreshBattery()
-            } label: {
-                Text(isArabic ? "تحديث البيانات" : "Refresh")
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .foregroundColor(.white)
-                    .background(Color.white.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-            }
-
-            Text(isArabic
-                ? "تُحدّث البيانات عند توفر إشعارات البطارية من iOS."
-                : "Battery information updates when iOS provides battery notifications.")
-                .font(.caption)
-                .foregroundColor(.gray)
-                .multilineTextAlignment(.center)
-        }
-    }
-
-    private var batteryStateText: String {
-        switch batteryState {
-        case .charging: return isArabic ? "قيد الشحن" : "Charging"
-        case .full: return isArabic ? "ممتلئة" : "Full"
-        case .unplugged: return isArabic ? "غير موصولة بالشاحن" : "Unplugged"
-        case .unknown: return isArabic ? "غير معروف" : "Unknown"
-        @unknown default: return isArabic ? "غير معروف" : "Unknown"
-        }
-    }
-
-    private func refreshBattery() {
-        batteryLevel = UIDevice.current.batteryLevel
-        batteryState = UIDevice.current.batteryState
-    }
-
-    private var settingsInformation: some View {
-        VStack(spacing: 18) {
-            Text(isArabic ? "إعدادات تطبيق ALMASIH" : "ALMASIH App Settings")
-                .foregroundColor(.white)
-                .font(.headline)
-
-            Button {
-                guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-                UIApplication.shared.open(url)
-            } label: {
-                HStack {
-                    Image(systemName: "gearshape")
-                    Text(isArabic ? "فتح إعدادات التطبيق" : "Open App Settings")
-                }
-                .frame(maxWidth: .infinity)
-                .padding()
-                .foregroundColor(.white)
-                .background(Color.white.opacity(0.15))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-            }
-        }
-    }
-
-    private func infoRow(
-        _ title: String,
-        _ value: String,
-        identifier: String? = nil
-    ) -> some View {
-        HStack {
-            Text(title).foregroundColor(.gray)
-            Spacer()
-            Text(value)
-                .foregroundColor(.white)
-                .multilineTextAlignment(.trailing)
-                .accessibilityIdentifier(identifier ?? "")
-        }
-        .padding()
-        .background(Color.white.opacity(0.07))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    private func formatBytes(_ bytes: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.allowedUnits = [.useGB, .useMB]
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: bytes)
+private var thermalStateText: String {
+    switch ProcessInfo.processInfo.thermalState {
+    case .nominal:
+        return isArabic ? "طبيعية" : "Nominal"
+    case .fair:
+        return isArabic ? "معتدلة" : "Fair"
+    case .serious:
+        return isArabic ? "مرتفعة" : "Serious"
+    case .critical:
+        return isArabic ? "حرجة" : "Critical"
+    @unknown default:
+        return isArabic ? "غير معروفة" : "Unknown"
     }
 }
