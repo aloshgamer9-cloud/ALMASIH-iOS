@@ -54,21 +54,14 @@ final class ALMASIUITests: XCTestCase {
 
             back.tap()
 
-            XCTAssertTrue(
-                module.waitForExistence(timeout: 15),
-                "Module button \(index) did not return"
-            )
+            XCTAssertTrue(module.waitForExistence(timeout: 15))
         }
     }
 
     func testEveryToolOpensAndReturns() {
         let toolsTab = app.buttons["tab_3"]
 
-        XCTAssertTrue(
-            toolsTab.waitForExistence(timeout: 15),
-            "Tools tab was not found"
-        )
-
+        XCTAssertTrue(toolsTab.waitForExistence(timeout: 15))
         toolsTab.tap()
 
         for index in 0...4 {
@@ -90,10 +83,7 @@ final class ALMASIUITests: XCTestCase {
 
             back.tap()
 
-            XCTAssertTrue(
-                tool.waitForExistence(timeout: 15),
-                "Tool button \(index) did not return"
-            )
+            XCTAssertTrue(tool.waitForExistence(timeout: 15))
         }
     }
 
@@ -120,23 +110,37 @@ final class ALMASIUITests: XCTestCase {
         let responseTime = app.descendants(matching: .any)
             .matching(identifier: "network_response_time").firstMatch
 
+        let networkCheckButton = app.buttons["network_check_button"]
         let speedTestButton = app.buttons["speed_test_button"]
 
         XCTAssertTrue(networkStatus.waitForExistence(timeout: 15))
         XCTAssertTrue(internetStatus.waitForExistence(timeout: 15))
         XCTAssertTrue(responseTime.waitForExistence(timeout: 15))
+        XCTAssertTrue(networkCheckButton.waitForExistence(timeout: 15))
         XCTAssertTrue(speedTestButton.waitForExistence(timeout: 15))
+
+        // Start an actual internet check.
+        networkCheckButton.tap()
 
         let resultPredicate = NSPredicate(
             format: "label != '' AND label != '—' AND label != 'جاري الفحص...' AND label != 'Checking...'"
         )
 
-        expectation(
-            for: resultPredicate,
-            evaluatedWith: internetStatus
+        let resultExpectation = XCTNSPredicateExpectation(
+            predicate: resultPredicate,
+            object: internetStatus
         )
 
-        waitForExpectations(timeout: 20)
+        let result = XCTWaiter.wait(
+            for: [resultExpectation],
+            timeout: 30
+        )
+
+        XCTAssertEqual(
+            result,
+            .completed,
+            "Internet check did not return a result"
+        )
 
         XCTAssertTrue(networkStatus.exists)
         XCTAssertTrue(responseTime.exists)
