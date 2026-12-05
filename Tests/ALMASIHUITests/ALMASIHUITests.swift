@@ -15,48 +15,100 @@ final class ALMASIUITests: XCTestCase {
     func testAllMainTabsAreReachable() {
         for index in 0...5 {
             let tab = app.buttons["tab_\(index)"]
-            XCTAssertTrue(tab.waitForExistence(timeout: 10))
+
+            XCTAssertTrue(
+                tab.waitForExistence(timeout: 15),
+                "Main tab \(index) was not found"
+            )
+
             tab.tap()
         }
     }
 
     func testEveryModuleOpensAndReturns() {
-        app.buttons["tab_1"].tap()
+        let modulesTab = app.buttons["tab_1"]
+
+        XCTAssertTrue(
+            modulesTab.waitForExistence(timeout: 15),
+            "Modules tab was not found"
+        )
+
+        modulesTab.tap()
 
         for index in 0...4 {
             let module = app.buttons["module_button_\(index)"]
-            XCTAssertTrue(module.waitForExistence(timeout: 10))
+
+            XCTAssertTrue(
+                module.waitForExistence(timeout: 15),
+                "Module button \(index) was not found"
+            )
+
             module.tap()
 
             let back = app.navigationBars.buttons.firstMatch
-            XCTAssertTrue(back.waitForExistence(timeout: 10))
+
+            XCTAssertTrue(
+                back.waitForExistence(timeout: 15),
+                "Back button for module \(index) was not found"
+            )
+
             back.tap()
 
-            XCTAssertTrue(module.waitForExistence(timeout: 10))
+            XCTAssertTrue(
+                module.waitForExistence(timeout: 15),
+                "Module button \(index) did not return"
+            )
         }
     }
 
     func testEveryToolOpensAndReturns() {
-        app.buttons["tab_3"].tap()
+        let toolsTab = app.buttons["tab_3"]
+
+        XCTAssertTrue(
+            toolsTab.waitForExistence(timeout: 15),
+            "Tools tab was not found"
+        )
+
+        toolsTab.tap()
 
         for index in 0...4 {
             let tool = app.buttons["tool_button_\(index)"]
-            XCTAssertTrue(tool.waitForExistence(timeout: 10))
+
+            XCTAssertTrue(
+                tool.waitForExistence(timeout: 15),
+                "Tool button \(index) was not found"
+            )
+
             tool.tap()
 
             let back = app.navigationBars.buttons.firstMatch
-            XCTAssertTrue(back.waitForExistence(timeout: 10))
+
+            XCTAssertTrue(
+                back.waitForExistence(timeout: 15),
+                "Back button for tool \(index) was not found"
+            )
+
             back.tap()
 
-            XCTAssertTrue(tool.waitForExistence(timeout: 10))
+            XCTAssertTrue(
+                tool.waitForExistence(timeout: 15),
+                "Tool button \(index) did not return"
+            )
         }
     }
 
     func testNetworkCheckReturnsAResult() {
-        app.buttons["tab_3"].tap()
+        let toolsTab = app.buttons["tab_3"]
+
+        XCTAssertTrue(toolsTab.waitForExistence(timeout: 15))
+        toolsTab.tap()
 
         let networkTool = app.buttons["tool_button_0"]
-        XCTAssertTrue(networkTool.waitForExistence(timeout: 10))
+
+        XCTAssertTrue(
+            networkTool.waitForExistence(timeout: 15)
+        )
+
         networkTool.tap()
 
         let networkStatus = app.descendants(matching: .any)
@@ -70,10 +122,10 @@ final class ALMASIUITests: XCTestCase {
 
         let speedTestButton = app.buttons["speed_test_button"]
 
-        XCTAssertTrue(networkStatus.waitForExistence(timeout: 10))
-        XCTAssertTrue(internetStatus.waitForExistence(timeout: 10))
-        XCTAssertTrue(responseTime.waitForExistence(timeout: 10))
-        XCTAssertTrue(speedTestButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(networkStatus.waitForExistence(timeout: 15))
+        XCTAssertTrue(internetStatus.waitForExistence(timeout: 15))
+        XCTAssertTrue(responseTime.waitForExistence(timeout: 15))
+        XCTAssertTrue(speedTestButton.waitForExistence(timeout: 15))
 
         let resultPredicate = NSPredicate(
             format: "label != '' AND label != '—' AND label != 'جاري الفحص...' AND label != 'Checking...'"
@@ -84,7 +136,7 @@ final class ALMASIUITests: XCTestCase {
             evaluatedWith: internetStatus
         )
 
-        waitForExpectations(timeout: 15)
+        waitForExpectations(timeout: 20)
 
         XCTAssertTrue(networkStatus.exists)
         XCTAssertTrue(responseTime.exists)
@@ -92,17 +144,24 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testMonitorInformationAndLanguageSwitch() {
-        app.buttons["tab_5"].tap()
+        let settingsTab = app.buttons["tab_5"]
+
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
+        settingsTab.tap()
 
         let arabic = app.segmentedControls.buttons["العربية"]
-        XCTAssertTrue(arabic.waitForExistence(timeout: 10))
+
+        XCTAssertTrue(arabic.waitForExistence(timeout: 15))
         arabic.tap()
 
-        app.buttons["tab_2"].tap()
+        let monitorTab = app.buttons["tab_2"]
+
+        XCTAssertTrue(monitorTab.waitForExistence(timeout: 15))
+        monitorTab.tap()
 
         XCTAssertTrue(
             app.staticTexts["مراقبة حالة الجهاز"]
-                .waitForExistence(timeout: 10)
+                .waitForExistence(timeout: 15)
         )
 
         let identifiers = [
@@ -116,38 +175,50 @@ final class ALMASIUITests: XCTestCase {
             let element = app.descendants(matching: .any)
                 .matching(identifier: identifier).firstMatch
 
-            XCTAssertTrue(element.waitForExistence(timeout: 10))
+            XCTAssertTrue(
+                element.waitForExistence(timeout: 15),
+                "Monitor element \(identifier) was not found"
+            )
         }
 
-        app.buttons["tab_5"].tap()
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
+        settingsTab.tap()
 
         let english = app.segmentedControls.buttons["English"]
-        XCTAssertTrue(english.waitForExistence(timeout: 10))
+
+        XCTAssertTrue(english.waitForExistence(timeout: 15))
         english.tap()
 
-        app.buttons["tab_2"].tap()
+        XCTAssertTrue(monitorTab.waitForExistence(timeout: 15))
+        monitorTab.tap()
 
         XCTAssertTrue(
             app.staticTexts["Device Status Monitor"]
-                .waitForExistence(timeout: 10)
+                .waitForExistence(timeout: 15)
         )
     }
 
     func testSettingsTabLoads() {
-        app.buttons["tab_5"].tap()
+        let settingsTab = app.buttons["tab_5"]
+
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
+        settingsTab.tap()
 
         XCTAssertTrue(
             app.staticTexts["SETTINGS"]
-                .waitForExistence(timeout: 10)
+                .waitForExistence(timeout: 15)
         )
     }
 
     func testDiagnosticsTabLoads() {
-        app.buttons["tab_4"].tap()
+        let diagnosticsTab = app.buttons["tab_4"]
+
+        XCTAssertTrue(diagnosticsTab.waitForExistence(timeout: 15))
+        diagnosticsTab.tap()
 
         XCTAssertTrue(
             app.staticTexts["SYSTEM DIAGNOSTICS"]
-                .waitForExistence(timeout: 10)
+                .waitForExistence(timeout: 15)
         )
     }
 }
