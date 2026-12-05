@@ -127,12 +127,14 @@ final class ALMASIUITests: XCTestCase {
         )
     }
 
-    func testDiagnosticsTabLoads() {
-        app.buttons["tab_4"].tap()
+func testDiagnosticsTabLoads() {
+    app.buttons["tab_4"].tap()
 
-        XCTAssertTrue(
-            app.staticTexts["SYSTEM DIAGNOSTICS"].waitForExistence(timeout: 10)
-        )
+    XCTAssertTrue(
+        app.staticTexts["SYSTEM DIAGNOSTICS"]
+            .waitForExistence(timeout: 10)
+    )
+}
 
         let startButton = app.buttons.matching(
             NSPredicate(
