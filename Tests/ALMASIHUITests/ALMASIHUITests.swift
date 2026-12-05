@@ -68,23 +68,27 @@ final class ALMASIUITests: XCTestCase {
         let responseTime = app.descendants(matching: .any)
             .matching(identifier: "network_response_time").firstMatch
 
-        let checkButton = app.buttons["network_check_button"]
+        let speedTestButton = app.buttons["speed_test_button"]
 
         XCTAssertTrue(networkStatus.waitForExistence(timeout: 10))
         XCTAssertTrue(internetStatus.waitForExistence(timeout: 10))
         XCTAssertTrue(responseTime.waitForExistence(timeout: 10))
-        XCTAssertTrue(checkButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(speedTestButton.waitForExistence(timeout: 10))
 
-        XCTAssertFalse(internetStatus.label.isEmpty)
-        XCTAssertNotEqual(internetStatus.label, "—")
-        XCTAssertNotEqual(internetStatus.label, "جاري الفحص...")
-        XCTAssertNotEqual(internetStatus.label, "Checking...")
+        let resultPredicate = NSPredicate(
+            format: "label != '' AND label != '—' AND label != 'جاري الفحص...' AND label != 'Checking...'"
+        )
 
-        checkButton.tap()
+        expectation(
+            for: resultPredicate,
+            evaluatedWith: internetStatus
+        )
 
-        XCTAssertTrue(checkButton.exists)
+        waitForExpectations(timeout: 15)
+
         XCTAssertTrue(networkStatus.exists)
         XCTAssertTrue(responseTime.exists)
+        XCTAssertTrue(speedTestButton.exists)
     }
 
     func testMonitorInformationAndLanguageSwitch() {
