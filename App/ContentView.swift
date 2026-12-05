@@ -103,6 +103,25 @@ struct ContentView: View {
                 .font(.system(size: 9))
                 .tracking(2)
                 .foregroundStyle(.gray)
+
+                // BUILD VERIFICATION
+                Text("BUILD 41 • APP CENTER")
+                    .font(
+                        .system(
+                            size: 8,
+                            weight: .bold,
+                            design: .monospaced
+                        )
+                    )
+                    .tracking(1.2)
+                    .foregroundStyle(
+                        Color(
+                            red: 0.83,
+                            green: 0.66,
+                            blue: 0.30
+                        )
+                    )
+                    .accessibilityIdentifier("build_41_marker")
             }
 
             Spacer()
