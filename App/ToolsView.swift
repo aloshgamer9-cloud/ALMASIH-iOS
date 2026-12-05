@@ -25,7 +25,7 @@ private final class NetworkStatusObserver: ObservableObject {
     private var internetTask: URLSessionDataTask?
 
     func start(isArabic: Bool) {
-        monitor?.cancel()
+        stop()
 
         let newMonitor = NWPathMonitor()
         monitor = newMonitor
@@ -83,7 +83,7 @@ private final class NetworkStatusObserver: ObservableObject {
             let elapsed = Date().timeIntervalSince(startTime) * 1000
 
             DispatchQueue.main.async {
-                guard let self = self else { return }
+                guard let self else { return }
 
                 self.isChecking = false
 
@@ -91,7 +91,6 @@ private final class NetworkStatusObserver: ObservableObject {
                     self.internetStatus = isArabic
                         ? "تعذر الوصول إلى الإنترنت"
                         : "Internet unavailable"
-
                     self.responseTime = "—"
                     return
                 }
@@ -100,6 +99,7 @@ private final class NetworkStatusObserver: ObservableObject {
                     self.internetStatus = isArabic
                         ? "استجابة غير صالحة"
                         : "Invalid response"
+                    self.responseTime = "—"
                     return
                 }
 
@@ -126,6 +126,7 @@ private final class NetworkStatusObserver: ObservableObject {
 
         internetTask?.cancel()
         internetTask = nil
+        isChecking = false
     }
 
     deinit {
@@ -136,7 +137,6 @@ private final class NetworkStatusObserver: ObservableObject {
 // MARK: - Main Tools View
 
 struct ToolsView: View {
-
     @AppStorage("appLanguage") private var appLanguage = "ar"
 
     private var isArabic: Bool {
@@ -184,7 +184,6 @@ struct ToolsView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
-
                         Text("TOOLS")
                             .font(.largeTitle.bold())
                             .tracking(3)
@@ -205,14 +204,11 @@ struct ToolsView: View {
                                 )
                             } label: {
                                 HStack(spacing: 15) {
-
                                     Image(systemName: tool.icon)
                                         .font(.title2)
                                         .foregroundColor(.white)
                                         .frame(width: 48, height: 48)
-                                        .background(
-                                            Color.white.opacity(0.1)
-                                        )
+                                        .background(Color.white.opacity(0.1))
                                         .clipShape(
                                             RoundedRectangle(cornerRadius: 12)
                                         )
@@ -228,9 +224,7 @@ struct ToolsView: View {
                                 }
                                 .padding()
                                 .frame(maxWidth: .infinity)
-                                .background(
-                                    Color.white.opacity(0.07)
-                                )
+                                .background(Color.white.opacity(0.07))
                                 .clipShape(
                                     RoundedRectangle(cornerRadius: 16)
                                 )
@@ -255,7 +249,6 @@ struct ToolsView: View {
 // MARK: - Tool Details
 
 private struct ToolDetailView: View {
-
     let tool: ALMASIHTool
     let isArabic: Bool
 
@@ -264,12 +257,20 @@ private struct ToolDetailView: View {
     @State private var batteryLevel: Float = -1
     @State private var batteryState = UIDevice.BatteryState.unknown
 
+    @State private var totalStorage: Int64 = 0
+    @State private var availableStorage: Int64 = 0
+    @State private var storageAvailable = false
+
     private var batteryPercentage: String {
-        if batteryLevel < 0 {
+        guard batteryLevel >= 0 else {
             return isArabic ? "غير متاح" : "Unavailable"
         }
 
         return "\(Int(batteryLevel * 100))%"
+    }
+
+    private var usedStorage: Int64 {
+        max(0, totalStorage - availableStorage)
     }
 
     var body: some View {
@@ -278,7 +279,6 @@ private struct ToolDetailView: View {
 
             ScrollView {
                 VStack(spacing: 22) {
-
                     Image(systemName: tool.icon)
                         .font(.system(size: 45))
                         .foregroundColor(.white)
@@ -287,19 +287,14 @@ private struct ToolDetailView: View {
                     switch tool.id {
                     case 0:
                         networkInformation
-
                     case 1:
                         deviceInformation
-
                     case 2:
                         storageInformation
-
                     case 3:
                         batteryInformation
-
                     case 4:
                         settingsInformation
-
                     default:
                         Text(isArabic ? "الأداة غير متاحة" : "Tool unavailable")
                             .foregroundColor(.white)
@@ -321,6 +316,10 @@ private struct ToolDetailView: View {
                 network.checkInternet(isArabic: isArabic)
             }
 
+            if tool.id == 2 {
+                refreshStorage()
+            }
+
             if tool.id == 3 {
                 UIDevice.current.isBatteryMonitoringEnabled = true
                 refreshBattery()
@@ -333,13 +332,30 @@ private struct ToolDetailView: View {
                 UIDevice.current.isBatteryMonitoringEnabled = false
             }
         }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIDevice.batteryLevelDidChangeNotification
+            )
+        ) { _ in
+            if tool.id == 3 {
+                refreshBattery()
+            }
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIDevice.batteryStateDidChangeNotification
+            )
+        ) { _ in
+            if tool.id == 3 {
+                refreshBattery()
+            }
+        }
     }
 
     // MARK: Network
 
     private var networkInformation: some View {
         VStack(spacing: 18) {
-
             infoRow(
                 isArabic ? "حالة الشبكة" : "Network Status",
                 network.networkStatus
@@ -351,7 +367,7 @@ private struct ToolDetailView: View {
             )
 
             infoRow(
-                isArabic ? "زمن الاستجابة" : "Response Time",
+                isArabic ? "زمن استجابة HTTPS" : "HTTPS Response Time",
                 network.responseTime
             )
 
@@ -380,11 +396,12 @@ private struct ToolDetailView: View {
 
             Text(
                 isArabic
-                ? "هذا الاختبار يقيس زمن الوصول إلى خادم عبر HTTPS، وليس سرعة التنزيل أو Ping الحقيقي."
+                ? "يقيس هذا الاختبار زمن استجابة خادم HTTPS، وليس سرعة التنزيل أو Ping الحقيقي."
                 : "This measures HTTPS server response time, not download speed or true ICMP ping."
             )
             .font(.caption)
             .foregroundColor(.gray)
+            .multilineTextAlignment(.center)
         }
     }
 
@@ -392,9 +409,8 @@ private struct ToolDetailView: View {
 
     private var deviceInformation: some View {
         VStack(spacing: 16) {
-
             infoRow(
-                isArabic ? "نوع الجهاز" : "Device Model",
+                isArabic ? "نوع الجهاز" : "Device Type",
                 UIDevice.current.model
             )
 
@@ -412,6 +428,13 @@ private struct ToolDetailView: View {
                 isArabic ? "اسم التطبيق" : "Application",
                 "ALMASIH"
             )
+
+            infoRow(
+                isArabic ? "المعمارية" : "Processor Architecture",
+                ProcessInfo.processInfo.isOperatingSystemAtLeast(
+                    OperatingSystemVersion(majorVersion: 16, minorVersion: 0, patchVersion: 0)
+                ) ? "iOS Compatible" : "Unknown"
+            )
         }
     }
 
@@ -419,35 +442,38 @@ private struct ToolDetailView: View {
 
     private var storageInformation: some View {
         VStack(spacing: 16) {
-
-            if let values = try? URL(
-                fileURLWithPath: NSHomeDirectory()
-            ).resourceValues(
-                forKeys: [
-                    .volumeTotalCapacityKey,
-                    .volumeAvailableCapacityKey
-                ]
-            ) {
-
-                let total = values.volumeTotalCapacity ?? 0
-                let available = values.volumeAvailableCapacity ?? 0
-                let used = max(0, total - available)
-
+            if storageAvailable {
                 infoRow(
-                    isArabic ? "المساحة الكلية" : "Total Storage",
-                    formatBytes(Int64(total))
+                    isArabic ? "السعة الكلية" : "Total Capacity",
+                    formatBytes(totalStorage)
                 )
 
                 infoRow(
-                    isArabic ? "المساحة المستخدمة" : "Used Storage",
-                    formatBytes(Int64(used))
+                    isArabic ? "المساحة المستخدمة" : "Used Capacity",
+                    formatBytes(usedStorage)
                 )
 
                 infoRow(
-                    isArabic ? "المساحة المتاحة" : "Available Storage",
-                    formatBytes(Int64(available))
+                    isArabic ? "المساحة المتاحة" : "Available Capacity",
+                    formatBytes(availableStorage)
                 )
 
+                if totalStorage > 0 {
+                    ProgressView(
+                        value: Double(usedStorage),
+                        total: Double(totalStorage)
+                    )
+                    .tint(.white)
+
+                    Text(
+                        isArabic
+                        ? "هذه قراءة لسعة وحدة التخزين التي يعرضها iOS، وقد تختلف عن السعة التسويقية للجهاز."
+                        : "This is the storage capacity reported by iOS and may differ from the device's advertised capacity."
+                    )
+                    .font(.caption)
+                    .foregroundColor(.gray)
+                    .multilineTextAlignment(.center)
+                }
             } else {
                 Text(
                     isArabic
@@ -456,6 +482,46 @@ private struct ToolDetailView: View {
                 )
                 .foregroundColor(.gray)
             }
+
+            Button {
+                refreshStorage()
+            } label: {
+                Text(isArabic ? "تحديث التخزين" : "Refresh Storage")
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .foregroundColor(.white)
+                    .background(Color.white.opacity(0.15))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+
+    private func refreshStorage() {
+        do {
+            let url = URL(fileURLWithPath: NSHomeDirectory())
+
+            let values = try url.resourceValues(
+                forKeys: [
+                    .volumeTotalCapacityKey,
+                    .volumeAvailableCapacityKey
+                ]
+            )
+
+            guard
+                let total = values.volumeTotalCapacity,
+                let available = values.volumeAvailableCapacity,
+                total > 0
+            else {
+                storageAvailable = false
+                return
+            }
+
+            totalStorage = Int64(total)
+            availableStorage = Int64(available)
+            storageAvailable = true
+
+        } catch {
+            storageAvailable = false
         }
     }
 
@@ -463,14 +529,13 @@ private struct ToolDetailView: View {
 
     private var batteryInformation: some View {
         VStack(spacing: 16) {
-
             infoRow(
                 isArabic ? "مستوى البطارية" : "Battery Level",
                 batteryPercentage
             )
 
             infoRow(
-                isArabic ? "حالة البطارية" : "Battery State",
+                isArabic ? "حالة الشحن" : "Charging State",
                 batteryStateText
             )
 
@@ -484,6 +549,15 @@ private struct ToolDetailView: View {
                     .background(Color.white.opacity(0.15))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             }
+
+            Text(
+                isArabic
+                ? "تُحدّث البيانات عند توفر إشعارات البطارية من iOS."
+                : "Battery information updates when iOS provides battery notifications."
+            )
+            .font(.caption)
+            .foregroundColor(.gray)
+            .multilineTextAlignment(.center)
         }
     }
 
@@ -491,16 +565,12 @@ private struct ToolDetailView: View {
         switch batteryState {
         case .charging:
             return isArabic ? "قيد الشحن" : "Charging"
-
         case .full:
             return isArabic ? "ممتلئة" : "Full"
-
         case .unplugged:
             return isArabic ? "غير موصولة بالشاحن" : "Unplugged"
-
         case .unknown:
             return isArabic ? "غير معروف" : "Unknown"
-
         @unknown default:
             return isArabic ? "غير معروف" : "Unknown"
         }
@@ -515,7 +585,6 @@ private struct ToolDetailView: View {
 
     private var settingsInformation: some View {
         VStack(spacing: 18) {
-
             Text(
                 isArabic
                 ? "إعدادات تطبيق ALMASIH"
@@ -532,10 +601,10 @@ private struct ToolDetailView: View {
                 }
 
                 UIApplication.shared.open(url)
-
             } label: {
                 HStack {
                     Image(systemName: "gearshape")
+
                     Text(
                         isArabic
                         ? "فتح إعدادات التطبيق"
