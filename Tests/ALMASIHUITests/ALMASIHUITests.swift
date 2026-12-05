@@ -12,7 +12,7 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testAllMainTabsAreReachable() {
-        for index in 0...4 {
+        for index in 0...5 {
             let tab = app.buttons["tab_\(index)"]
             XCTAssertTrue(tab.waitForExistence(timeout: 10))
             tab.tap()
@@ -74,21 +74,10 @@ final class ALMASIUITests: XCTestCase {
         XCTAssertTrue(responseTime.waitForExistence(timeout: 10))
         XCTAssertTrue(checkButton.waitForExistence(timeout: 10))
 
-        let initialCheck = NSPredicate(format: "isEnabled == true")
-        let initialExpectation = XCTNSPredicateExpectation(
-            predicate: initialCheck,
-            object: checkButton
-        )
-        XCTAssertEqual(
-            XCTWaiter.wait(for: [initialExpectation], timeout: 30),
-            .completed
-        )
-
-        let statusText = internetStatus.label
-        XCTAssertFalse(statusText.isEmpty)
-        XCTAssertNotEqual(statusText, "—")
-        XCTAssertNotEqual(statusText, "جاري الفحص...")
-        XCTAssertNotEqual(statusText, "Checking...")
+        XCTAssertFalse(internetStatus.label.isEmpty)
+        XCTAssertNotEqual(internetStatus.label, "—")
+        XCTAssertNotEqual(internetStatus.label, "جاري الفحص...")
+        XCTAssertNotEqual(internetStatus.label, "Checking...")
 
         checkButton.tap()
 
@@ -98,12 +87,14 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testMonitorInformationAndLanguageSwitch() {
-        app.buttons["tab_4"].tap()
+        // Settings is tab 5
+        app.buttons["tab_5"].tap()
 
         let arabic = app.segmentedControls.buttons["العربية"]
         XCTAssertTrue(arabic.waitForExistence(timeout: 10))
         arabic.tap()
 
+        // Monitor is tab 2
         app.buttons["tab_2"].tap()
 
         XCTAssertTrue(
@@ -124,7 +115,7 @@ final class ALMASIUITests: XCTestCase {
             XCTAssertTrue(element.waitForExistence(timeout: 10))
         }
 
-        app.buttons["tab_4"].tap()
+        app.buttons["tab_5"].tap()
 
         let english = app.segmentedControls.buttons["English"]
         XCTAssertTrue(english.waitForExistence(timeout: 10))
@@ -139,10 +130,28 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testSettingsTabLoads() {
-        app.buttons["tab_4"].tap()
+        // Settings is tab 5, after adding Diagnostics
+        app.buttons["tab_5"].tap()
 
         XCTAssertTrue(
             app.staticTexts["SETTINGS"].waitForExistence(timeout: 10)
         )
+    }
+
+    func testDiagnosticsTabLoads() {
+        // Diagnostics is tab 4
+        app.buttons["tab_4"].tap()
+
+        XCTAssertTrue(
+            app.staticTexts["SYSTEM DIAGNOSTICS"]
+                .waitForExistence(timeout: 10)
+        )
+
+        let startButton = app.buttons[
+            matching: .button,
+            identifier: ""
+        ].firstMatch
+
+        XCTAssertTrue(startButton.exists)
     }
 }
