@@ -81,7 +81,7 @@ struct ContentView: View {
         }
     }
 
-    // MARK: Header
+    // MARK: - Header
 
     private var header: some View {
         HStack {
@@ -104,24 +104,15 @@ struct ContentView: View {
                 .tracking(2)
                 .foregroundStyle(.gray)
 
-                // BUILD VERIFICATION
-                Text("BUILD 41 • APP CENTER")
-                    .font(
-                        .system(
-                            size: 8,
-                            weight: .bold,
-                            design: .monospaced
-                        )
-                    )
+                Text("VERSION 1.1.0 • BUILD 42")
+                    .font(.system(
+                        size: 8,
+                        weight: .bold,
+                        design: .monospaced
+                    ))
                     .tracking(1.2)
-                    .foregroundStyle(
-                        Color(
-                            red: 0.83,
-                            green: 0.66,
-                            blue: 0.30
-                        )
-                    )
-                    .accessibilityIdentifier("build_41_marker")
+                    .foregroundStyle(gold)
+                    .accessibilityIdentifier("build_42_marker")
             }
 
             Spacer()
@@ -137,6 +128,10 @@ struct ContentView: View {
         .padding(.top, 20)
     }
 
+    private var gold: Color {
+        Color(red: 0.83, green: 0.66, blue: 0.30)
+    }
+
     private var networkStatusText: String {
         if isArabic {
             return isNetworkConnected ? "متصل بالشبكة" : "غير متصل"
@@ -145,13 +140,13 @@ struct ContentView: View {
         return isNetworkConnected ? "NETWORK CONNECTED" : "OFFLINE"
     }
 
-    // MARK: Home - App Center
+    // MARK: - Home
 
     private var homeContent: some View {
         AppCenterView(isArabic: isArabic)
     }
 
-    // MARK: Bottom Navigation
+    // MARK: - Bottom Navigation
 
     private var bottomNavigation: some View {
         HStack(spacing: 0) {
@@ -169,7 +164,7 @@ struct ContentView: View {
                             .minimumScaleFactor(0.55)
                     }
                     .foregroundStyle(
-                        selectedTab == index ? .white : .gray
+                        selectedTab == index ? gold : .gray
                     )
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -182,7 +177,7 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 18))
     }
 
-    // MARK: Network Monitoring
+    // MARK: - Network Monitoring
 
     private func startNetworkMonitoring() {
         stopNetworkMonitoring()
@@ -205,10 +200,9 @@ struct ContentView: View {
     }
 }
 
-// MARK: SYSTEM DIAGNOSTICS
+// MARK: - System Diagnostics
 
 struct SystemDiagnosticsView: View {
-
     let isNetworkConnected: Bool
     let isArabic: Bool
 
@@ -230,16 +224,19 @@ struct SystemDiagnosticsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-
                 VStack(alignment: .leading, spacing: 8) {
                     Text("☦︎")
                         .font(.system(size: 35))
                         .foregroundStyle(gold)
 
-                    Text("SYSTEM DIAGNOSTICS")
-                        .font(.title2.bold())
-                        .tracking(2)
-                        .foregroundStyle(.white)
+                    Text(
+                        isArabic
+                        ? "تشخيص النظام"
+                        : "SYSTEM DIAGNOSTICS"
+                    )
+                    .font(.title2.bold())
+                    .tracking(2)
+                    .foregroundStyle(.white)
 
                     Text(
                         isArabic
@@ -288,7 +285,7 @@ struct SystemDiagnosticsView: View {
 
                 diagnosticRow(
                     icon: "internaldrive",
-                    title: isArabic ? "مساحة التخزين الكلية" : "TOTAL STORAGE",
+                    title: isArabic ? "التخزين الكلي" : "TOTAL STORAGE",
                     value: storageTotal,
                     color: hasRun ? .green : .gray
                 )
@@ -373,8 +370,6 @@ struct SystemDiagnosticsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
-    // MARK: Diagnostic Row
-
     private func diagnosticRow(
         icon: String,
         title: String,
@@ -383,113 +378,92 @@ struct SystemDiagnosticsView: View {
     ) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 18))
+                .font(.system(size: 17))
                 .foregroundStyle(gold)
-                .frame(width: 28)
+                .frame(width: 30)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.gray)
-
-                Text(value)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(color)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white)
 
             Spacer()
 
-            if hasRun {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(color)
-            }
+            Text(value)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(color)
+                .multilineTextAlignment(.trailing)
         }
-        .padding()
-        .background(Color.white.opacity(0.06))
+        .padding(14)
+        .background(Color.white.opacity(0.045))
         .clipShape(RoundedRectangle(cornerRadius: 13))
     }
 
-    // MARK: Run Diagnostics
-
-    private func runDiagnostics() {
-        let device = UIDevice.current
-
-        device.isBatteryMonitoringEnabled = true
-
-        deviceInfo = device.model
-        systemInfo = device.systemVersion
-
-        let level = device.batteryLevel
-
-        if level >= 0 {
-            batteryLevel = "\(Int(level * 100))%"
-        } else {
-            batteryLevel = isArabic ? "غير متاح" : "UNAVAILABLE"
-        }
-
-        switch device.batteryState {
-        case .charging:
-            batteryState = isArabic ? "قيد الشحن" : "CHARGING"
-        case .full:
-            batteryState = isArabic ? "ممتلئة" : "FULL"
-        case .unplugged:
-            batteryState = isArabic ? "غير موصولة" : "UNPLUGGED"
-        default:
-            batteryState = isArabic ? "غير متاح" : "UNAVAILABLE"
-        }
-
-        do {
-            let attributes = try FileManager.default.attributesOfFileSystem(
-                forPath: NSHomeDirectory()
-            )
-
-            if let total = attributes[.systemSize] as? NSNumber,
-               let free = attributes[.systemFreeSize] as? NSNumber {
-
-                storageTotal = ByteCountFormatter.string(
-                    fromByteCount: total.int64Value,
-                    countStyle: .file
-                )
-
-                storageFree = ByteCountFormatter.string(
-                    fromByteCount: free.int64Value,
-                    countStyle: .file
-                )
-            } else {
-                storageTotal = isArabic ? "غير متاح" : "UNAVAILABLE"
-                storageFree = isArabic ? "غير متاح" : "UNAVAILABLE"
-            }
-
-        } catch {
-            storageTotal = isArabic ? "تعذر القراءة" : "READ ERROR"
-            storageFree = isArabic ? "تعذر القراءة" : "READ ERROR"
-        }
-
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: isArabic ? "ar" : "en")
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-
-        testDate = formatter.string(from: Date())
-
-        hasRun = true
-    }
-
-    // MARK: Report
-
     private var reportText: String {
         """
-        ALMASIH SYSTEM DIAGNOSTICS
-
+        ALMASIH SYSTEM REPORT
+        Date: \(testDate)
         Device: \(deviceInfo)
         iOS: \(systemInfo)
         Network: \(isNetworkConnected ? "Connected" : "Offline")
-        Total Storage: \(storageTotal)
-        Available Storage: \(storageFree)
         Battery: \(batteryLevel)
         Battery State: \(batteryState)
-        Date: \(testDate)
+        Total Storage: \(storageTotal)
+        Available Storage: \(storageFree)
         """
+    }
+
+    private func runDiagnostics() {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+
+        let device = UIDevice.current
+        deviceInfo = device.model
+        systemInfo = "\(device.systemName) \(device.systemVersion)"
+
+        let level = device.batteryLevel
+        batteryLevel = level >= 0
+            ? "\(Int(level * 100))%"
+            : (isArabic ? "غير متاح" : "Unavailable")
+
+        switch device.batteryState {
+        case .charging:
+            batteryState = isArabic ? "قيد الشحن" : "Charging"
+        case .full:
+            batteryState = isArabic ? "ممتلئة" : "Full"
+        case .unplugged:
+            batteryState = isArabic ? "غير موصولة" : "Unplugged"
+        default:
+            batteryState = isArabic ? "غير معروف" : "Unknown"
+        }
+
+        let fileURL = URL(fileURLWithPath: NSHomeDirectory())
+        let values = try? fileURL.resourceValues(
+            forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey]
+        )
+
+        if let total = values?.volumeTotalCapacity {
+            storageTotal = ByteCountFormatter.string(
+                fromByteCount: Int64(total),
+                countStyle: .file
+            )
+        } else {
+            storageTotal = isArabic ? "غير متاح" : "Unavailable"
+        }
+
+        if let free = values?.volumeAvailableCapacity {
+            storageFree = ByteCountFormatter.string(
+                fromByteCount: Int64(free),
+                countStyle: .file
+            )
+        } else {
+            storageFree = isArabic ? "غير متاح" : "Unavailable"
+        }
+
+        testDate = DateFormatter.localizedString(
+            from: Date(),
+            dateStyle: .medium,
+            timeStyle: .short
+        )
+
+        hasRun = true
     }
 }
