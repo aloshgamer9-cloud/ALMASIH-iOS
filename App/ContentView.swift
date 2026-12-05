@@ -42,17 +42,23 @@ struct ContentView: View {
 
                 Group {
                     switch selectedTab {
-                    case 0: homeContent
-                    case 1: ModulesView()
-                    case 2: MonitorView()
-                    case 3: ToolsView()
+                    case 0:
+                        homeContent
+                    case 1:
+                        ModulesView()
+                    case 2:
+                        MonitorView()
+                    case 3:
+                        ToolsView()
                     case 4:
                         SystemDiagnosticsView(
                             isNetworkConnected: isNetworkConnected,
                             isArabic: isArabic
                         )
-                    case 5: SettingsView()
-                    default: homeContent
+                    case 5:
+                        SettingsView()
+                    default:
+                        homeContent
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -89,10 +95,14 @@ struct ContentView: View {
                     .tracking(3)
                     .foregroundStyle(.white)
 
-                Text(isArabic ? "منصة iOS المتقدمة" : "ADVANCED iOS PLATFORM")
-                    .font(.system(size: 9))
-                    .tracking(2)
-                    .foregroundStyle(.gray)
+                Text(
+                    isArabic
+                    ? "منصة iOS المتقدمة"
+                    : "ADVANCED iOS PLATFORM"
+                )
+                .font(.system(size: 9))
+                .tracking(2)
+                .foregroundStyle(.gray)
             }
 
             Spacer()
@@ -116,136 +126,10 @@ struct ContentView: View {
         return isNetworkConnected ? "NETWORK CONNECTED" : "OFFLINE"
     }
 
-    // MARK: Home
+    // MARK: Home - App Center
 
     private var homeContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-
-                VStack(spacing: 12) {
-                    Text("☦︎")
-                        .font(.system(size: 48))
-                        .foregroundStyle(Color(red: 0.83, green: 0.68, blue: 0.36))
-
-                    Text("ALMASIH")
-                        .font(.system(size: 30, weight: .bold))
-                        .tracking(4)
-                        .foregroundStyle(.white)
-
-                    Text(
-                        isArabic
-                        ? "منصة ALMASIH للتحكم والمراقبة"
-                        : "ALMASIH CONTROL & MONITORING PLATFORM"
-                    )
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color(red: 0.83, green: 0.68, blue: 0.36))
-
-                    Text("DEVELOPER")
-                        .font(.system(size: 10, weight: .bold))
-                        .tracking(3)
-                        .foregroundStyle(.gray)
-                        .padding(.top, 8)
-
-                    Text("Ali Qassim [Sheen]")
-                        .font(.headline.bold())
-                        .foregroundStyle(.white)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 25)
-                .padding(.horizontal, 12)
-                .background(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.09),
-                            Color(red: 0.20, green: 0.16, blue: 0.08).opacity(0.35),
-                            Color.white.opacity(0.03)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: 20)
-                        .stroke(
-                            Color(red: 0.65, green: 0.52, blue: 0.28).opacity(0.65),
-                            lineWidth: 1
-                        )
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 20))
-
-                Text(isArabic ? "مرحباً بك" : "Welcome")
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(.white)
-
-                Text(
-                    isArabic
-                    ? "منصة ALMASIH للمراقبة وأدوات الجهاز"
-                    : "ALMASIH device monitoring and tools"
-                )
-                .foregroundStyle(.gray)
-
-                Text(isArabic ? "حالة النظام" : "SYSTEM STATUS")
-                    .font(.caption.bold())
-                    .tracking(2)
-                    .foregroundStyle(.gray)
-
-                statusRow(
-                    icon: "cpu",
-                    title: isArabic ? "التطبيق يعمل" : "APP IS RUNNING",
-                    value: isArabic ? "جاهز" : "READY",
-                    color: .green
-                )
-
-                statusRow(
-                    icon: "wifi",
-                    title: isArabic ? "اتصال الشبكة" : "NETWORK",
-                    value: networkStatusText,
-                    color: isNetworkConnected ? .green : .red
-                )
-
-                Button {
-                    selectedTab = 4
-                } label: {
-                    HStack {
-                        Image(systemName: "stethoscope")
-                        Text(isArabic ? "فتح تشخيص النظام" : "OPEN SYSTEM DIAGNOSTICS")
-                        Spacer()
-                        Image(systemName: "arrow.right")
-                    }
-                    .font(.caption.bold())
-                    .foregroundStyle(.black)
-                    .padding()
-                    .background(
-                        Color(red: 0.83, green: 0.68, blue: 0.36)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                }
-            }
-            .padding()
-        }
-        .background(Color.white.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-    }
-
-    private func statusRow(
-        icon: String,
-        title: String,
-        value: String,
-        color: Color
-    ) -> some View {
-        HStack {
-            Image(systemName: icon)
-            Text(title)
-            Spacer()
-            Text(value)
-                .foregroundStyle(color)
-        }
-        .font(.caption.bold())
-        .foregroundStyle(.white)
-        .padding()
-        .background(Color.white.opacity(0.07))
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+        AppCenterView(isArabic: isArabic)
     }
 
     // MARK: Bottom Navigation
@@ -463,7 +347,6 @@ struct SystemDiagnosticsView: View {
                     .background(Color.white.opacity(0.06))
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
-
             }
             .padding()
         }
@@ -511,7 +394,6 @@ struct SystemDiagnosticsView: View {
     // MARK: Run Diagnostics
 
     private func runDiagnostics() {
-
         let device = UIDevice.current
 
         device.isBatteryMonitoringEnabled = true
