@@ -2,6 +2,7 @@
 import XCTest
 
 final class ALMASIUITests: XCTestCase {
+
     private var app: XCUIApplication!
 
     override func setUp() {
@@ -60,10 +61,13 @@ final class ALMASIUITests: XCTestCase {
 
         let networkStatus = app.descendants(matching: .any)
             .matching(identifier: "network_status").firstMatch
+
         let internetStatus = app.descendants(matching: .any)
             .matching(identifier: "network_internet_status").firstMatch
+
         let responseTime = app.descendants(matching: .any)
             .matching(identifier: "network_response_time").firstMatch
+
         let checkButton = app.buttons["network_check_button"]
 
         XCTAssertTrue(networkStatus.waitForExistence(timeout: 10))
@@ -91,8 +95,10 @@ final class ALMASIUITests: XCTestCase {
         arabic.tap()
 
         app.buttons["tab_2"].tap()
+
         XCTAssertTrue(
-            app.staticTexts["مراقبة حالة الجهاز"].waitForExistence(timeout: 10)
+            app.staticTexts["مراقبة حالة الجهاز"]
+                .waitForExistence(timeout: 10)
         )
 
         let identifiers = [
@@ -105,6 +111,7 @@ final class ALMASIUITests: XCTestCase {
         for identifier in identifiers {
             let element = app.descendants(matching: .any)
                 .matching(identifier: identifier).firstMatch
+
             XCTAssertTrue(element.waitForExistence(timeout: 10))
         }
 
@@ -115,35 +122,28 @@ final class ALMASIUITests: XCTestCase {
         english.tap()
 
         app.buttons["tab_2"].tap()
+
         XCTAssertTrue(
-            app.staticTexts["Device Status Monitor"].waitForExistence(timeout: 10)
+            app.staticTexts["Device Status Monitor"]
+                .waitForExistence(timeout: 10)
         )
     }
 
     func testSettingsTabLoads() {
         app.buttons["tab_5"].tap()
+
         XCTAssertTrue(
-            app.staticTexts["SETTINGS"].waitForExistence(timeout: 10)
+            app.staticTexts["SETTINGS"]
+                .waitForExistence(timeout: 10)
         )
     }
 
-func testDiagnosticsTabLoads() {
-    app.buttons["tab_4"].tap()
+    func testDiagnosticsTabLoads() {
+        app.buttons["tab_4"].tap()
 
-    XCTAssertTrue(
-        app.staticTexts["SYSTEM DIAGNOSTICS"]
-            .waitForExistence(timeout: 10)
-    )
-}
-
-        let startButton = app.buttons.matching(
-            NSPredicate(
-                format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@",
-                "بدء فحص النظام",
-                "START DIAGNOSTICS"
-            )
-        ).firstMatch
-
-        XCTAssertTrue(startButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.staticTexts["SYSTEM DIAGNOSTICS"]
+                .waitForExistence(timeout: 10)
+        )
     }
 }
