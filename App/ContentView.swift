@@ -101,7 +101,7 @@ struct ContentView: View {
                 .tracking(2)
                 .foregroundStyle(.gray)
 
-                Text("VERSION 1.1.0 • BUILD 42")
+                Text("VERSION 1.1.0 • BUILD 44")
                     .font(.system(
                         size: 8,
                         weight: .bold,
@@ -109,7 +109,7 @@ struct ContentView: View {
                     ))
                     .tracking(1.2)
                     .foregroundStyle(gold)
-                    .accessibilityIdentifier("build_42_marker")
+                    .accessibilityIdentifier("build_44_marker")
             }
 
             Spacer()
@@ -126,7 +126,7 @@ struct ContentView: View {
     }
 
     private var gold: Color {
-        Color(red: 0.83, green: 0.66, blue: 0.30)
+        Color(red: 0.12, green: 0.88, blue: 0.42)
     }
 
     private var networkStatusText: String {
@@ -205,9 +205,9 @@ struct SystemDiagnosticsView: View {
     @State private var testDate = ""
 
     private let gold = Color(
-        red: 0.83,
-        green: 0.68,
-        blue: 0.36
+        red: 0.12,
+        green: 0.88,
+        blue: 0.42
     )
 
     var body: some View {
