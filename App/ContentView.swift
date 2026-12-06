@@ -1,300 +1,461 @@
 import SwiftUI
+import Network
 import UIKit
 
-private struct CatalogApp: Identifiable {
-    let id: String
-    let name: String
-    let scheme: String
-    let symbol: String
-}
+struct ContentView: View {
+    @AppStorage("appLanguage") private var appLanguage = "ar"
+    @State private var selectedTab = 0
+    @State private var isNetworkConnected = false
+    @State private var networkMonitor: NWPathMonitor?
 
-struct AppCenterView: View {
-    let isArabic: Bool
+    private let networkQueue = DispatchQueue(label: "ALMASIH.HomeNetwork")
 
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var availableApps: [CatalogApp] = []
-    @State private var showingInfo = false
-    @State private var selectedAppName = ""
+    private var isArabic: Bool {
+        appLanguage == "ar"
+    }
 
-    private let gold = Color(red: 0.83, green: 0.66, blue: 0.30)
-    private let backgroundColor = Color(red: 0.035, green: 0.035, blue: 0.04)
-
-    private let catalog: [CatalogApp] = [
-        CatalogApp(id: "youtube", name: "YouTube", scheme: "youtube://", symbol: "play.rectangle.fill"),
-        CatalogApp(id: "instagram", name: "Instagram", scheme: "instagram://", symbol: "camera.fill"),
-        CatalogApp(id: "tiktok", name: "TikTok", scheme: "tiktok://", symbol: "music.note"),
-        CatalogApp(id: "whatsapp", name: "WhatsApp", scheme: "whatsapp://", symbol: "message.fill"),
-        CatalogApp(id: "telegram", name: "Telegram", scheme: "tg://", symbol: "paperplane.fill"),
-        CatalogApp(id: "snapchat", name: "Snapchat", scheme: "snapchat://", symbol: "camera"),
-        CatalogApp(id: "facebook", name: "Facebook", scheme: "fb://", symbol: "person.2.fill"),
-        CatalogApp(id: "x", name: "X", scheme: "twitter://", symbol: "xmark"),
-        CatalogApp(id: "spotify", name: "Spotify", scheme: "spotify://", symbol: "music.note.list"),
-        CatalogApp(id: "maps", name: "Google Maps", scheme: "comgooglemaps://", symbol: "map.fill")
-    ]
+    private var tabs: [(String, String)] {
+        isArabic ? [
+            ("الرئيسية", "house"),
+            ("الوحدات", "square.grid.2x2"),
+            ("المراقبة", "waveform.path"),
+            ("الأدوات", "wrench.and.screwdriver"),
+            ("التشخيص", "stethoscope"),
+            ("الإعدادات", "gearshape")
+        ] : [
+            ("Home", "house"),
+            ("Modules", "square.grid.2x2"),
+            ("Monitor", "waveform.path"),
+            ("Tools", "wrench.and.screwdriver"),
+            ("Diagnostics", "stethoscope"),
+            ("Settings", "gearshape")
+        ]
+    }
 
     var body: some View {
         ZStack {
-            backgroundColor.ignoresSafeArea()
+            Color.black.ignoresSafeArea()
 
-            ScrollView {
-                VStack(spacing: 20) {
-                    header
-                    overview
-                    applicationsSection
-                    managementCard
+            VStack(spacing: 16) {
+                header
+
+                Group {
+                    switch selectedTab {
+                    case 0:
+                        homeContent
+                    case 1:
+                        ModulesView()
+                    case 2:
+                        MonitorView()
+                    case 3:
+                        ToolsView()
+                    case 4:
+                        SystemDiagnosticsView(
+                            isNetworkConnected: isNetworkConnected,
+                            isArabic: isArabic
+                        )
+                    case 5:
+                        SettingsView()
+                    default:
+                        homeContent
+                    }
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 18)
-                .padding(.bottom, 30)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                bottomNavigation
             }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 10)
         }
+        .environment(
+            \.layoutDirection,
+            isArabic ? .rightToLeft : .leftToRight
+        )
+        .preferredColorScheme(.dark)
         .onAppear {
-            refreshApps()
+            startNetworkMonitoring()
         }
-        .onChange(of: scenePhase) { phase in
-            if phase == .active {
-                refreshApps()
-            }
-        }
-        .alert(
-            isArabic ? "إدارة التطبيقات" : "App Management",
-            isPresented: $showingInfo
-        ) {
-            Button(isArabic ? "حسناً" : "OK", role: .cancel) { }
-        } message: {
-            Text(isArabic
-                 ? "افتح إعدادات iPhone ثم عام ثم مساحة تخزين iPhone لإدارة التطبيقات. لا يسمح iOS للتطبيقات العادية بحذف تطبيقات أخرى أو تصفير بياناتها."
-                 : "Open iPhone Settings, then General, then iPhone Storage to manage apps. iOS does not allow regular apps to delete other apps or reset their data.")
-        }
-        .alert(
-            isArabic ? "التطبيق غير متاح" : "App Not Available",
-            isPresented: Binding(
-                get: { !selectedAppName.isEmpty },
-                set: { if !$0 { selectedAppName = "" } }
-            )
-        ) {
-            Button(isArabic ? "حسناً" : "OK", role: .cancel) {
-                selectedAppName = ""
-            }
-        } message: {
-            Text(isArabic
-                 ? "لم يتم العثور على \(selectedAppName) أو لا يمكن فتحه حالياً."
-                 : "\(selectedAppName) is not installed or cannot be opened.")
+        .onDisappear {
+            stopNetworkMonitoring()
         }
     }
 
     private var header: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 7) {
+            Text("☦︎")
+                .font(.system(size: 34))
+                .foregroundStyle(.white)
+
+            VStack(alignment: .leading, spacing: 3) {
                 Text("ALMASIH")
-                    .font(.system(size: 13, weight: .bold))
-                    .tracking(4)
-                    .foregroundColor(gold)
+                    .font(.title2.bold())
+                    .tracking(3)
+                    .foregroundStyle(.white)
 
-                Text(isArabic ? "مركز التطبيقات" : "APP CENTER")
-                    .font(.system(size: 27, weight: .heavy))
-                    .foregroundColor(.white)
+                Text(
+                    isArabic
+                    ? "منصة iOS المتقدمة"
+                    : "ADVANCED iOS PLATFORM"
+                )
+                .font(.system(size: 9))
+                .tracking(2)
+                .foregroundStyle(.gray)
 
-                Text(isArabic
-                     ? "التطبيقات المدعومة على جهازك"
-                     : "Supported apps on your device")
-                    .font(.system(size: 12))
-                    .foregroundColor(.gray)
+                Text("VERSION 1.1.0 • BUILD 42")
+                    .font(.system(
+                        size: 8,
+                        weight: .bold,
+                        design: .monospaced
+                    ))
+                    .tracking(1.2)
+                    .foregroundStyle(gold)
+                    .accessibilityIdentifier("build_42_marker")
             }
 
             Spacer()
 
-            Button {
-                refreshApps()
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 19, weight: .bold))
-                    .foregroundColor(gold)
-                    .frame(width: 46, height: 46)
-                    .background(Color.white.opacity(0.07))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-            }
-            .accessibilityLabel(isArabic ? "تحديث القائمة" : "Refresh list")
+            Circle()
+                .fill(isNetworkConnected ? Color.green : Color.red)
+                .frame(width: 8, height: 8)
+
+            Text(networkStatusText)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.gray)
         }
+        .padding(.top, 20)
     }
 
-    private var overview: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(isArabic ? "التطبيقات المتاحة" : "AVAILABLE APPS")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(.gray)
+    private var gold: Color {
+        Color(red: 0.83, green: 0.66, blue: 0.30)
+    }
 
-                Text("\(availableApps.count)")
-                    .font(.system(size: 32, weight: .heavy))
-                    .foregroundColor(.white)
-            }
-
-            Spacer()
-
-            Image(systemName: "square.grid.2x2.fill")
-                .font(.system(size: 30))
-                .foregroundColor(gold)
-                .padding(17)
-                .background(gold.opacity(0.13))
-                .clipShape(RoundedRectangle(cornerRadius: 17))
+    private var networkStatusText: String {
+        if isArabic {
+            return isNetworkConnected ? "متصل بالشبكة" : "غير متصل"
         }
-        .padding(18)
-        .background(
-            LinearGradient(
-                colors: [
-                    Color(red: 0.13, green: 0.12, blue: 0.10),
-                    Color(red: 0.075, green: 0.075, blue: 0.08)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(gold.opacity(0.25), lineWidth: 1)
-        )
+
+        return isNetworkConnected ? "NETWORK CONNECTED" : "OFFLINE"
+    }
+
+    private var homeContent: some View {
+        AppCenterView(isArabic: isArabic)
+    }
+
+    private var bottomNavigation: some View {
+        HStack(spacing: 0) {
+            ForEach(0..<tabs.count, id: \.self) { index in
+                Button {
+                    selectedTab = index
+                } label: {
+                    VStack(spacing: 7) {
+                        Image(systemName: tabs[index].1)
+                            .font(.system(size: 17))
+
+                        Text(tabs[index].0)
+                            .font(.system(size: 8))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.55)
+                    }
+                    .foregroundStyle(
+                        selectedTab == index ? gold : .gray
+                    )
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("tab_\(index)")
+            }
+        }
+        .background(Color.white.opacity(0.07))
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func startNetworkMonitoring() {
+        stopNetworkMonitoring()
+
+        let monitor = NWPathMonitor()
+        networkMonitor = monitor
+
+        monitor.pathUpdateHandler = { path in
+            DispatchQueue.main.async {
+                isNetworkConnected = path.status == .satisfied
+            }
+        }
+
+        monitor.start(queue: networkQueue)
+    }
+
+    private func stopNetworkMonitoring() {
+        networkMonitor?.cancel()
+        networkMonitor = nil
+    }
+}
+
+struct SystemDiagnosticsView: View {
+    let isNetworkConnected: Bool
+    let isArabic: Bool
+
+    @State private var hasRun = false
+    @State private var batteryLevel = "—"
+    @State private var batteryState = "—"
+    @State private var storageTotal = "—"
+    @State private var storageFree = "—"
+    @State private var deviceInfo = ""
+    @State private var systemInfo = ""
+    @State private var testDate = ""
+
+    private let gold = Color(
+        red: 0.83,
+        green: 0.68,
+        blue: 0.36
+    )
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("☦︎")
+                        .font(.system(size: 35))
+                        .foregroundStyle(gold)
+
+                    Text(
+                        isArabic
+                        ? "تشخيص النظام"
+                        : "SYSTEM DIAGNOSTICS"
+                    )
+                    .font(.title2.bold())
+                    .tracking(2)
+                    .foregroundStyle(.white)
+
+                    Text(
+                        isArabic
+                        ? "مركز فحص وتشخيص الجهاز"
+                        : "DEVICE DIAGNOSTICS CENTER"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.gray)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+                .background(Color.white.opacity(0.05))
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+
+                Text(isArabic ? "نتائج الفحص" : "DIAGNOSTIC RESULTS")
+                    .font(.caption.bold())
+                    .tracking(2)
+                    .foregroundStyle(gold)
+
+                diagnosticRow(
+                    icon: "wifi",
+                    title: isArabic ? "اتصال الشبكة" : "NETWORK",
+                    value: hasRun
+                        ? (isNetworkConnected
+                            ? (isArabic ? "متصل" : "CONNECTED")
+                            : (isArabic ? "غير متصل" : "OFFLINE"))
+                        : (isArabic ? "بانتظار الفحص" : "NOT TESTED"),
+                    color: hasRun
+                        ? (isNetworkConnected ? .green : .red)
+                        : .gray
+                )
+
+                diagnosticRow(
+                    icon: "iphone",
+                    title: isArabic ? "الجهاز" : "DEVICE",
+                    value: hasRun ? deviceInfo : "—",
+                    color: hasRun ? .green : .gray
+                )
+
+                diagnosticRow(
+                    icon: "gearshape",
+                    title: isArabic ? "إصدار النظام" : "iOS VERSION",
+                    value: hasRun ? systemInfo : "—",
+                    color: hasRun ? .green : .gray
+                )
+
+                diagnosticRow(
+                    icon: "internaldrive",
+                    title: isArabic ? "التخزين الكلي" : "TOTAL STORAGE",
+                    value: storageTotal,
+                    color: hasRun ? .green : .gray
+                )
+
+                diagnosticRow(
+                    icon: "externaldrive",
+                    title: isArabic ? "المساحة المتاحة" : "AVAILABLE STORAGE",
+                    value: storageFree,
+                    color: hasRun ? .green : .gray
+                )
+
+                diagnosticRow(
+                    icon: "battery.100",
+                    title: isArabic ? "مستوى البطارية" : "BATTERY LEVEL",
+                    value: batteryLevel,
+                    color: hasRun ? .green : .gray
+                )
+
+                diagnosticRow(
+                    icon: "bolt",
+                    title: isArabic ? "حالة البطارية" : "BATTERY STATE",
+                    value: batteryState,
+                    color: hasRun ? .green : .gray
+                )
+
+                Button {
+                    runDiagnostics()
+                } label: {
+                    HStack {
+                        Image(systemName: "stethoscope")
+                        Text(
+                            isArabic
+                            ? "بدء فحص النظام"
+                            : "START DIAGNOSTICS"
+                        )
+                    }
+                    .font(.headline.bold())
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(gold)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                }
+
+                if hasRun {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(isArabic ? "التقرير" : "REPORT")
+                            .font(.caption.bold())
+                            .foregroundStyle(gold)
+
+                        Text(
+                            isArabic
+                            ? "اكتمل جمع معلومات الجهاز المتاحة."
+                            : "Device information collection completed."
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.white)
+
+                        Text(testDate)
+                            .font(.system(size: 10))
+                            .foregroundStyle(.gray)
+
+                        ShareLink(item: reportText) {
+                            Label(
+                                isArabic ? "مشاركة التقرير" : "SHARE REPORT",
+                                systemImage: "square.and.arrow.up"
+                            )
+                            .font(.caption.bold())
+                            .foregroundStyle(gold)
+                            .padding(.top, 5)
+                        }
+                    }
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.white.opacity(0.06))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                }
+            }
+            .padding()
+        }
+        .background(Color.white.opacity(0.04))
         .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
-    private var applicationsSection: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack {
-                Text(isArabic ? "التطبيقات الموجودة" : "AVAILABLE APPLICATIONS")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(.white)
+    private func diagnosticRow(
+        icon: String,
+        title: String,
+        value: String,
+        color: Color
+    ) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 17))
+                .foregroundStyle(gold)
+                .frame(width: 30)
 
-                Spacer()
-
-                Text(isArabic ? "تلقائي" : "AUTO")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(gold)
-            }
-
-            if availableApps.isEmpty {
-                VStack(spacing: 12) {
-                    Image(systemName: "app.dashed")
-                        .font(.system(size: 38))
-                        .foregroundColor(gold)
-
-                    Text(isArabic
-                         ? "لم يتم العثور على تطبيقات مدعومة"
-                         : "No supported apps found")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white)
-
-                    Text(isArabic
-                         ? "اضغط تحديث لإعادة فحص القائمة."
-                         : "Tap refresh to check again.")
-                        .font(.system(size: 12))
-                        .foregroundColor(.gray)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 35)
-                .background(Color.white.opacity(0.04))
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-            } else {
-                ForEach(availableApps) { app in
-                    appRow(app)
-                }
-            }
-        }
-    }
-
-    private func appRow(_ app: CatalogApp) -> some View {
-        HStack(spacing: 13) {
-            Image(systemName: app.symbol)
-                .font(.system(size: 23))
-                .foregroundColor(gold)
-                .frame(width: 48, height: 48)
-                .background(gold.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 13))
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(app.name)
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundColor(.white)
-
-                Text(isArabic ? "متاح على الجهاز" : "Available on device")
-                    .font(.system(size: 10))
-                    .foregroundColor(.green)
-            }
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white)
 
             Spacer()
 
-            Button {
-                openApp(app)
-            } label: {
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundColor(.black)
-                    .frame(width: 38, height: 38)
-                    .background(gold)
-                    .clipShape(RoundedRectangle(cornerRadius: 11))
-            }
-            .accessibilityLabel(
-                isArabic ? "فتح \(app.name)" : "Open \(app.name)"
-            )
+            Text(value)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(color)
+                .multilineTextAlignment(.trailing)
         }
-        .padding(12)
+        .padding(14)
         .background(Color.white.opacity(0.045))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.white.opacity(0.06), lineWidth: 1)
+        .clipShape(RoundedRectangle(cornerRadius: 13))
+    }
+
+    private var reportText: String {
+        """
+        ALMASIH SYSTEM REPORT
+        Date: \(testDate)
+        Device: \(deviceInfo)
+        iOS: \(systemInfo)
+        Network: \(isNetworkConnected ? "Connected" : "Offline")
+        Battery: \(batteryLevel)
+        Battery State: \(batteryState)
+        Total Storage: \(storageTotal)
+        Available Storage: \(storageFree)
+        """
+    }
+
+    private func runDiagnostics() {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+
+        let device = UIDevice.current
+        deviceInfo = device.model
+        systemInfo = "\(device.systemName) \(device.systemVersion)"
+
+        let level = device.batteryLevel
+        batteryLevel = level >= 0
+            ? "\(Int(level * 100))%"
+            : (isArabic ? "غير متاح" : "Unavailable")
+
+        switch device.batteryState {
+        case .charging:
+            batteryState = isArabic ? "قيد الشحن" : "Charging"
+        case .full:
+            batteryState = isArabic ? "ممتلئة" : "Full"
+        case .unplugged:
+            batteryState = isArabic ? "غير موصولة" : "Unplugged"
+        default:
+            batteryState = isArabic ? "غير معروف" : "Unknown"
+        }
+
+        let fileURL = URL(fileURLWithPath: NSHomeDirectory())
+        let values = try? fileURL.resourceValues(
+            forKeys: [
+                .volumeTotalCapacityKey,
+                .volumeAvailableCapacityKey
+            ]
         )
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-    }
 
-    private var managementCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(
-                isArabic ? "إدارة مساحة التطبيقات" : "APP STORAGE MANAGEMENT",
-                systemImage: "internaldrive"
+        if let total = values?.volumeTotalCapacity {
+            storageTotal = ByteCountFormatter.string(
+                fromByteCount: Int64(total),
+                countStyle: .file
             )
-            .font(.system(size: 13, weight: .bold))
-            .foregroundColor(gold)
-
-            Text(isArabic
-                 ? "للحذف أو إدارة بيانات التطبيقات، انتقل إلى إعدادات iPhone ثم عام ثم مساحة تخزين iPhone."
-                 : "To delete apps or manage their data, open iPhone Settings, General, then iPhone Storage.")
-                .font(.system(size: 12))
-                .foregroundColor(.gray)
-
-            Button {
-                showingInfo = true
-            } label: {
-                Text(isArabic ? "عرض التعليمات" : "View instructions")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(gold)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(Color.white.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 17))
-    }
-
-    private func refreshApps() {
-        availableApps = catalog.filter { app in
-            guard let url = URL(string: app.scheme) else {
-                return false
-            }
-            return UIApplication.shared.canOpenURL(url)
-        }
-    }
-
-    private func openApp(_ app: CatalogApp) {
-        guard let url = URL(string: app.scheme) else {
-            selectedAppName = app.name
-            return
+        } else {
+            storageTotal = isArabic ? "غير متاح" : "Unavailable"
         }
 
-        UIApplication.shared.open(url) { success in
-            if !success {
-                DispatchQueue.main.async {
-                    selectedAppName = app.name
-                }
-            }
+        if let free = values?.volumeAvailableCapacity {
+            storageFree = ByteCountFormatter.string(
+                fromByteCount: Int64(free),
+                countStyle: .file
+            )
+        } else {
+            storageFree = isArabic ? "غير متاح" : "Unavailable"
         }
+
+        testDate = DateFormatter.localizedString(
+            from: Date(),
+            dateStyle: .medium,
+            timeStyle: .short
+        )
+
+        hasRun = true
     }
 }
