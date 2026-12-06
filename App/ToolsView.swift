@@ -6,6 +6,12 @@ import UIKit
 import Combine
 import Darwin
 
+private let almasihGreen = Color(
+    red: 0.20,
+    green: 0.78,
+    blue: 0.42
+)
+
 private struct ALMASIHTool: Identifiable {
     let id: Int
     let title: String
@@ -27,9 +33,7 @@ private final class NetworkStatusObserver: ObservableObject {
     private var internetTask: URLSessionDataTask?
     private var speedTasks: [URLSessionDataTask] = []
 
-    private let backendURL =
-        "https://almasih-ios.aloshgamer9.workers.dev"
-
+    private let backendURL = "https://almasih-ios.aloshgamer9.workers.dev"
     private let testBytes = 524288
 
     func start(isArabic: Bool) {
@@ -43,17 +47,11 @@ private final class NetworkStatusObserver: ObservableObject {
 
             if path.status == .satisfied {
                 if path.usesInterfaceType(.wifi) {
-                    result = isArabic
-                        ? "متصل عبر Wi-Fi"
-                        : "Connected via Wi-Fi"
+                    result = isArabic ? "متصل عبر Wi-Fi" : "Connected via Wi-Fi"
                 } else if path.usesInterfaceType(.cellular) {
-                    result = isArabic
-                        ? "متصل عبر بيانات الهاتف"
-                        : "Connected via Cellular"
+                    result = isArabic ? "متصل عبر بيانات الهاتف" : "Connected via Cellular"
                 } else {
-                    result = isArabic
-                        ? "متصل بالشبكة"
-                        : "Connected"
+                    result = isArabic ? "متصل بالشبكة" : "Connected"
                 }
             } else {
                 result = isArabic ? "غير متصل" : "Disconnected"
@@ -80,9 +78,7 @@ private final class NetworkStatusObserver: ObservableObject {
             string: "https://www.apple.com/library/test/success.html"
         ) else {
             isChecking = false
-            internetStatus = isArabic
-                ? "تعذر بدء الفحص"
-                : "Unable to start test"
+            internetStatus = isArabic ? "تعذر بدء الفحص" : "Unable to start test"
             return
         }
 
@@ -96,11 +92,10 @@ private final class NetworkStatusObserver: ObservableObject {
         internetTask = URLSession.shared.dataTask(
             with: request
         ) { [weak self] _, response, error in
-
             let elapsed = Date().timeIntervalSince(startTime) * 1000
 
             DispatchQueue.main.async {
-                guard let self = self else { return }
+                guard let self else { return }
 
                 self.isChecking = false
 
@@ -120,15 +115,10 @@ private final class NetworkStatusObserver: ObservableObject {
                     return
                 }
 
-                self.responseTime = String(
-                    format: "%.0f ms",
-                    elapsed
-                )
+                self.responseTime = String(format: "%.0f ms", elapsed)
 
                 self.internetStatus = (200...399).contains(http.statusCode)
-                    ? (isArabic
-                        ? "الإنترنت يعمل"
-                        : "Internet is working")
+                    ? (isArabic ? "الإنترنت يعمل" : "Internet is working")
                     : (isArabic
                         ? "رمز الاستجابة: \(http.statusCode)"
                         : "Response code: \(http.statusCode)")
@@ -145,7 +135,6 @@ private final class NetworkStatusObserver: ObservableObject {
         isSpeedTesting = true
         downloadSpeed = "—"
         uploadSpeed = "—"
-
         speedTestMessage = isArabic
             ? "جاري اختبار السرعة..."
             : "Testing speed..."
@@ -154,9 +143,7 @@ private final class NetworkStatusObserver: ObservableObject {
             string: "\(backendURL)/speed/download?bytes=\(testBytes)"
         ) else {
             finishSpeedTest(
-                message: isArabic
-                    ? "رابط الخادم غير صالح"
-                    : "Invalid server URL"
+                message: isArabic ? "رابط الخادم غير صالح" : "Invalid server URL"
             )
             return
         }
@@ -170,15 +157,13 @@ private final class NetworkStatusObserver: ObservableObject {
         let downloadTask = URLSession.shared.dataTask(
             with: request
         ) { [weak self] data, response, error in
-
-            guard let self = self else { return }
+            guard let self else { return }
 
             guard error == nil,
-                  let data = data,
+                  let data,
                   let http = response as? HTTPURLResponse,
                   http.statusCode == 200,
                   data.count == self.testBytes else {
-
                 DispatchQueue.main.async {
                     self.finishSpeedTest(
                         message: isArabic
@@ -189,22 +174,13 @@ private final class NetworkStatusObserver: ObservableObject {
                 return
             }
 
-            let elapsed = max(
-                Date().timeIntervalSince(downloadStart),
-                0.001
-            )
-
-            let speed =
-                Double(data.count) * 8 / elapsed / 1_000_000
+            let elapsed = max(Date().timeIntervalSince(downloadStart), 0.001)
+            let speed = Double(data.count) * 8 / elapsed / 1_000_000
 
             DispatchQueue.main.async {
                 guard self.isSpeedTesting else { return }
 
-                self.downloadSpeed = String(
-                    format: "%.2f Mbps",
-                    speed
-                )
-
+                self.downloadSpeed = String(format: "%.2f Mbps", speed)
                 self.speedTestMessage = isArabic
                     ? "جاري اختبار الرفع..."
                     : "Testing upload..."
@@ -225,17 +201,14 @@ private final class NetworkStatusObserver: ObservableObject {
 
             var uploadRequest = URLRequest(url: uploadURL)
             uploadRequest.httpMethod = "POST"
-
             uploadRequest.setValue(
                 "application/octet-stream",
                 forHTTPHeaderField: "Content-Type"
             )
-
             uploadRequest.httpBody = Data(
                 repeating: 65,
                 count: self.testBytes
             )
-
             uploadRequest.timeoutInterval = 20
 
             let uploadStart = Date()
@@ -243,9 +216,8 @@ private final class NetworkStatusObserver: ObservableObject {
             let uploadTask = URLSession.shared.dataTask(
                 with: uploadRequest
             ) { uploadData, uploadResponse, uploadError in
-
                 guard uploadError == nil,
-                      let uploadData = uploadData,
+                      let uploadData,
                       let uploadHTTP = uploadResponse as? HTTPURLResponse,
                       uploadHTTP.statusCode == 200,
                       let json = try? JSONSerialization.jsonObject(
@@ -254,7 +226,6 @@ private final class NetworkStatusObserver: ObservableObject {
                       let receivedBytes = json["receivedBytes"] as? Int,
                       receivedBytes == self.testBytes,
                       json["status"] as? String == "success" else {
-
                     DispatchQueue.main.async {
                         self.finishSpeedTest(
                             message: isArabic
@@ -270,18 +241,13 @@ private final class NetworkStatusObserver: ObservableObject {
                     0.001
                 )
 
-                let uploadResult =
-                    Double(receivedBytes) * 8 /
+                let result = Double(receivedBytes) * 8 /
                     uploadElapsed / 1_000_000
 
                 DispatchQueue.main.async {
                     guard self.isSpeedTesting else { return }
 
-                    self.uploadSpeed = String(
-                        format: "%.2f Mbps",
-                        uploadResult
-                    )
-
+                    self.uploadSpeed = String(format: "%.2f Mbps", result)
                     self.finishSpeedTest(
                         message: isArabic
                             ? "اكتمل الاختبار بنجاح"
@@ -366,11 +332,7 @@ struct ToolsView: View {
         ]
 
         return names.enumerated().map { index, name in
-            ALMASIHTool(
-                id: index,
-                title: name,
-                icon: icons[index]
-            )
+            ALMASIHTool(id: index, title: name, icon: icons[index])
         }
     }
 
@@ -403,11 +365,9 @@ struct ToolsView: View {
                                 HStack(spacing: 15) {
                                     Image(systemName: tool.icon)
                                         .font(.title2)
-                                        .foregroundColor(.white)
+                                        .foregroundColor(almasihGreen)
                                         .frame(width: 48, height: 48)
-                                        .background(
-                                            Color.white.opacity(0.1)
-                                        )
+                                        .background(almasihGreen.opacity(0.16))
                                         .clipShape(
                                             RoundedRectangle(cornerRadius: 12)
                                         )
@@ -419,21 +379,17 @@ struct ToolsView: View {
                                     Spacer()
 
                                     Image(systemName: "chevron.left")
-                                        .foregroundColor(.gray)
+                                        .foregroundColor(almasihGreen)
                                 }
                                 .padding()
                                 .frame(maxWidth: .infinity)
-                                .background(
-                                    Color.white.opacity(0.07)
-                                )
+                                .background(almasihGreen.opacity(0.08))
                                 .clipShape(
                                     RoundedRectangle(cornerRadius: 16)
                                 )
                             }
                             .buttonStyle(.plain)
-                            .accessibilityIdentifier(
-                                "tool_button_\(tool.id)"
-                            )
+                            .accessibilityIdentifier("tool_button_\(tool.id)")
                         }
                     }
                     .padding()
@@ -456,18 +412,20 @@ private struct ToolDetailView: View {
     let isArabic: Bool
 
     @Environment(\.scenePhase) private var scenePhase
-
     @StateObject private var network = NetworkStatusObserver()
 
     @State private var batteryLevel: Float = -1
     @State private var batteryState = UIDevice.BatteryState.unknown
+    @State private var batteryLastUpdated: Date?
 
     @State private var totalStorage: Int64 = 0
     @State private var availableStorage: Int64 = 0
     @State private var storageAvailable = false
 
     private var batteryPercentage: String {
-        guard batteryLevel >= 0 && batteryLevel <= 1 else {
+        guard batteryLevel.isFinite,
+              batteryLevel >= 0,
+              batteryLevel <= 1 else {
             return isArabic ? "غير متاح" : "Unavailable"
         }
 
@@ -486,7 +444,7 @@ private struct ToolDetailView: View {
                 VStack(spacing: 22) {
                     Image(systemName: tool.icon)
                         .font(.system(size: 45))
-                        .foregroundColor(.white)
+                        .foregroundColor(almasihGreen)
                         .padding(.top, 25)
 
                     switch tool.id {
@@ -609,8 +567,7 @@ private struct ToolDetailView: View {
             } label: {
                 HStack {
                     if network.isChecking {
-                        ProgressView()
-                            .tint(.white)
+                        ProgressView().tint(.white)
                     }
 
                     Text(
@@ -622,18 +579,21 @@ private struct ToolDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding()
                 .foregroundColor(.white)
-                .background(Color.white.opacity(0.15))
+                .background(almasihGreen.opacity(0.20))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }
             .disabled(network.isChecking)
             .accessibilityIdentifier("network_check_button")
 
-            Divider()
-                .overlay(Color.gray.opacity(0.4))
+            Divider().overlay(Color.gray.opacity(0.4))
 
-            Text(isArabic ? "اختبار سرعة الإنترنت" : "Internet Speed Test")
-                .font(.headline)
-                .foregroundColor(.white)
+            Text(
+                isArabic
+                    ? "اختبار سرعة الإنترنت"
+                    : "Internet Speed Test"
+            )
+            .font(.headline)
+            .foregroundColor(.white)
 
             infoRow(
                 isArabic ? "سرعة التنزيل" : "Download Speed",
@@ -657,8 +617,7 @@ private struct ToolDetailView: View {
             } label: {
                 HStack {
                     if network.isSpeedTesting {
-                        ProgressView()
-                            .tint(.white)
+                        ProgressView().tint(.white)
                     }
 
                     Text(
@@ -670,7 +629,7 @@ private struct ToolDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding()
                 .foregroundColor(.white)
-                .background(Color.white.opacity(0.15))
+                .background(almasihGreen.opacity(0.20))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }
             .disabled(network.isSpeedTesting)
@@ -752,8 +711,7 @@ private struct ToolDetailView: View {
             ofValue: systemInfo.machine
         )
 
-        return withUnsafePointer(to: &systemInfo.machine) {
-            pointer in
+        return withUnsafePointer(to: &systemInfo.machine) { pointer in
             pointer.withMemoryRebound(
                 to: CChar.self,
                 capacity: machineSize
@@ -803,7 +761,7 @@ private struct ToolDetailView: View {
                         value: Double(usedStorage),
                         total: Double(totalStorage)
                     )
-                    .tint(.white)
+                    .tint(almasihGreen)
 
                     Text(
                         isArabic
@@ -834,7 +792,7 @@ private struct ToolDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding()
                 .foregroundColor(.white)
-                .background(Color.white.opacity(0.15))
+                .background(almasihGreen.opacity(0.20))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }
         }
@@ -870,12 +828,20 @@ private struct ToolDetailView: View {
         VStack(spacing: 16) {
             infoRow(
                 isArabic ? "مستوى البطارية" : "Battery Level",
-                batteryPercentage
+                batteryPercentage,
+                identifier: "battery_percentage"
             )
 
             infoRow(
                 isArabic ? "حالة الشحن" : "Charging State",
-                batteryStateText
+                batteryStateText,
+                identifier: "battery_state"
+            )
+
+            infoRow(
+                isArabic ? "وقت آخر قراءة" : "Last Reading Time",
+                batteryLastUpdatedText,
+                identifier: "battery_last_updated"
             )
 
             Button {
@@ -883,25 +849,37 @@ private struct ToolDetailView: View {
             } label: {
                 Text(
                     isArabic
-                        ? "تحديث البيانات"
-                        : "Refresh"
+                        ? "تحديث قراءة البطارية"
+                        : "Refresh Battery Reading"
                 )
                 .frame(maxWidth: .infinity)
                 .padding()
                 .foregroundColor(.white)
-                .background(Color.white.opacity(0.15))
+                .background(almasihGreen.opacity(0.20))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }
+            .accessibilityIdentifier("battery_refresh_button")
 
             Text(
                 isArabic
-                    ? "تُحدّث البيانات عند توفر إشعارات البطارية من iOS."
-                    : "Battery information updates when iOS provides battery notifications."
+                    ? "هذه قراءة البطارية التي يتيحها iOS للتطبيق. قد تتأخر عن شريط الحالة، ولا توفر Apple واجهة عامة تضمن تطابقهما لحظياً."
+                    : "This is the battery reading exposed by iOS. It may lag behind the status bar; Apple provides no public API guaranteeing an exact live match."
             )
             .font(.caption)
             .foregroundColor(.gray)
             .multilineTextAlignment(.center)
         }
+    }
+
+    private var batteryLastUpdatedText: String {
+        guard let batteryLastUpdated else {
+            return isArabic ? "لم تتم القراءة بعد" : "Not read yet"
+        }
+
+        return batteryLastUpdated.formatted(
+            date: .omitted,
+            time: .shortened
+        )
     }
 
     private var batteryStateText: String {
@@ -930,10 +908,12 @@ private struct ToolDetailView: View {
 
         let level = device.batteryLevel
 
-        if level >= 0 && level <= 1 {
+        if level.isFinite && level >= 0 && level <= 1 {
             batteryLevel = level
+            batteryLastUpdated = Date()
         } else {
             batteryLevel = -1
+            batteryLastUpdated = nil
         }
 
         batteryState = device.batteryState
@@ -972,7 +952,7 @@ private struct ToolDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding()
                 .foregroundColor(.white)
-                .background(Color.white.opacity(0.15))
+                .background(almasihGreen.opacity(0.20))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             }
         }
@@ -997,7 +977,7 @@ private struct ToolDetailView: View {
                 .accessibilityIdentifier(identifier ?? "")
         }
         .padding()
-        .background(Color.white.opacity(0.07))
+        .background(almasihGreen.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
