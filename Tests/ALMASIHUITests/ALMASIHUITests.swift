@@ -223,3 +223,4 @@ func testDiagnosticsTabLoads() {
         "Diagnostics title was not found in either language"
     )
 }
+}
