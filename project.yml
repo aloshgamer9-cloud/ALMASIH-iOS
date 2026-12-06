@@ -9,24 +9,14 @@ targets:
   ALMASIH:
     type: application
     platform: iOS
+
     sources:
       - path: App
       - path: SettingsView.swift
-    scheme:
-      testTargets:
-        - ALMASIHUITests
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.almasih.ios
-        PRODUCT_NAME: ALMASIH
-        MARKETING_VERSION: "1.1.0"
-        CURRENT_PROJECT_VERSION: "43"
-        SWIFT_VERSION: "5.0"
-        TARGETED_DEVICE_FAMILY: "1,2"
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: ALMASIH
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_LSApplicationQueriesSchemes:
+
+    info:
+      properties:
+        LSApplicationQueriesSchemes:
           - youtube
           - instagram
           - tiktok
@@ -38,13 +28,32 @@ targets:
           - spotify
           - comgooglemaps
 
+    scheme:
+      testTargets:
+        - ALMASIHUITests
+
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.almasih.ios
+        PRODUCT_NAME: ALMASIH
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "44"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: ALMASIH
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+
   ALMASIHUITests:
     type: bundle.ui-testing
     platform: iOS
+
     sources:
       - path: Tests/ALMASIHUITests
+
     dependencies:
       - target: ALMASIH
+
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.almasih.ios.uitests
