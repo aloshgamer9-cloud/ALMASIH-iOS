@@ -4,6 +4,9 @@ name: ALMASIH iOS Build
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   test-ui:
     name: UI Tests
@@ -129,3 +132,31 @@ jobs:
           name: ALMASIH-unsigned-IPA
           path: ALMASIH-unsigned.ipa
           retention-days: 7
+
+  publish-release:
+    name: Publish Download Release
+    needs: [build-simulator, build-unsigned-ipa]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ALMASIH-unsigned-IPA
+          path: release-assets
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1.0-build44-${{ github.run_number }}
+          name: ALMASIH v1.1.0 (Build 44)
+          body: |
+            ALMASIH iOS — Build 44
+
+            This release contains the unsigned IPA package.
+            The IPA must be signed with a valid iOS signing certificate before installation.
+          files: release-assets/ALMASIH-unsigned.ipa
+          fail_on_unmatched_files: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
