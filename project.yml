@@ -15,6 +15,7 @@ targets:
       - path: SettingsView.swift
 
     info:
+      path: Info.plist
       properties:
         LSApplicationQueriesSchemes:
           - youtube
