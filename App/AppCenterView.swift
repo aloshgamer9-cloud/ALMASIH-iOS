@@ -603,6 +603,8 @@ struct AppCenterView: View {
         savedApps = json
     }
 
+    // MARK: - Open Application
+
     private func openApp(_ app: ManagedApp) {
         let value = app.scheme.trimmingCharacters(
             in: .whitespacesAndNewlines
@@ -631,14 +633,14 @@ struct AppCenterView: View {
         }
 
         UIApplication.shared.open(url) { success in
-            if !success {
-                DispatchQueue.main.async {
-                    showOpenError(
-                        isArabic
-                        ? "تعذّر فتح التطبيق. تأكد من رابط التشغيل."
-                        : "Unable to open the app. Check its launch URL."
-                    )
-                }
+            guard !success else { return }
+
+            DispatchQueue.main.async {
+                self.showOpenError(
+                    self.isArabic
+                    ? "تعذّر فتح التطبيق. تأكد من رابط التشغيل."
+                    : "Unable to open the app. Check its launch URL."
+                )
             }
         }
     }
