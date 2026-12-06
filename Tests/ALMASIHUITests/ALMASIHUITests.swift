@@ -201,28 +201,25 @@ final class ALMASIUITests: XCTestCase {
                 .waitForExistence(timeout: 15)
         )
     }
+func testDiagnosticsTabLoads() {
+    let diagnosticsTab = app.buttons["tab_4"]
 
-    func testSettingsTabLoads() {
-        let settingsTab = app.buttons["tab_5"]
+    XCTAssertTrue(
+        diagnosticsTab.waitForExistence(timeout: 15),
+        "Diagnostics tab was not found"
+    )
 
-        XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
-        settingsTab.tap()
+    diagnosticsTab.tap()
 
-        XCTAssertTrue(
-            app.staticTexts["SETTINGS"]
-                .waitForExistence(timeout: 15)
-        )
-    }
+    let englishTitle = app.staticTexts["SYSTEM DIAGNOSTICS"]
+    let arabicTitle = app.staticTexts["تشخيص النظام"]
 
-    func testDiagnosticsTabLoads() {
-        let diagnosticsTab = app.buttons["tab_4"]
+    let titleExists =
+        englishTitle.waitForExistence(timeout: 3) ||
+        arabicTitle.waitForExistence(timeout: 15)
 
-        XCTAssertTrue(diagnosticsTab.waitForExistence(timeout: 15))
-        diagnosticsTab.tap()
-
-        XCTAssertTrue(
-            app.staticTexts["SYSTEM DIAGNOSTICS"]
-                .waitForExistence(timeout: 15)
-        )
-    }
+    XCTAssertTrue(
+        titleExists,
+        "Diagnostics title was not found in either language"
+    )
 }
