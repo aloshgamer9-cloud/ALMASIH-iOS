@@ -119,7 +119,6 @@ final class ALMASIUITests: XCTestCase {
         XCTAssertTrue(networkCheckButton.waitForExistence(timeout: 15))
         XCTAssertTrue(speedTestButton.waitForExistence(timeout: 15))
 
-        // Start an actual internet check.
         networkCheckButton.tap()
 
         let resultPredicate = NSPredicate(
@@ -201,26 +200,27 @@ final class ALMASIUITests: XCTestCase {
                 .waitForExistence(timeout: 15)
         )
     }
-func testDiagnosticsTabLoads() {
-    let diagnosticsTab = app.buttons["tab_4"]
 
-    XCTAssertTrue(
-        diagnosticsTab.waitForExistence(timeout: 15),
-        "Diagnostics tab was not found"
-    )
+    func testDiagnosticsTabLoads() {
+        let diagnosticsTab = app.buttons["tab_4"]
 
-    diagnosticsTab.tap()
+        XCTAssertTrue(
+            diagnosticsTab.waitForExistence(timeout: 15),
+            "Diagnostics tab was not found"
+        )
 
-    let englishTitle = app.staticTexts["SYSTEM DIAGNOSTICS"]
-    let arabicTitle = app.staticTexts["تشخيص النظام"]
+        diagnosticsTab.tap()
 
-    let titleExists =
-        englishTitle.waitForExistence(timeout: 3) ||
-        arabicTitle.waitForExistence(timeout: 15)
+        let englishTitle = app.staticTexts["SYSTEM DIAGNOSTICS"]
+        let arabicTitle = app.staticTexts["تشخيص النظام"]
 
-    XCTAssertTrue(
-        titleExists,
-        "Diagnostics title was not found in either language"
-    )
-}
+        let titleExists =
+            englishTitle.waitForExistence(timeout: 3) ||
+            arabicTitle.waitForExistence(timeout: 15)
+
+        XCTAssertTrue(
+            titleExists,
+            "Diagnostics title was not found in either language"
+        )
+    }
 }
