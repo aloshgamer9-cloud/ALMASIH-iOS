@@ -21,9 +21,9 @@ struct AppCenterView: View {
     @State private var openErrorMessage = ""
 
     private let gold = Color(
-        red: 0.83,
-        green: 0.66,
-        blue: 0.30
+        red: 0.12,
+        green: 0.88,
+        blue: 0.42
     )
 
     private let background = Color(
@@ -114,6 +114,9 @@ struct AppCenterView: View {
             isArabic ? .rightToLeft : .leftToRight
         )
         .preferredColorScheme(.dark)
+        .onAppear {
+            discoverSupportedApps()
+        }
     }
 
     // MARK: - Header
@@ -169,8 +172,8 @@ struct AppCenterView: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0.20, green: 0.16, blue: 0.09),
-                            Color(red: 0.09, green: 0.08, blue: 0.07),
+                            Color(red: 0.035, green: 0.20, blue: 0.10),
+                            Color(red: 0.025, green: 0.09, blue: 0.05),
                             Color(red: 0.055, green: 0.055, blue: 0.06)
                         ],
                         startPoint: .topLeading,
@@ -277,9 +280,10 @@ struct AppCenterView: View {
 
                 quickAction(
                     icon: "arrow.clockwise",
-                    title: isArabic ? "تحديث القائمة" : "Refresh"
+                    title: isArabic ? "فحص التطبيقات" : "Scan Apps"
                 ) {
                     searchText = ""
+                    discoverSupportedApps()
                 }
 
                 quickAction(
@@ -572,6 +576,52 @@ struct AppCenterView: View {
             .foregroundColor(.white)
     }
 
+    private func discoverSupportedApps() {
+        // iOS only allows checking URL schemes explicitly declared in Info.plist.
+        // This is a supported-app scan, not a complete inventory of the device.
+        let catalog: [(name: String, englishName: String, scheme: String)] = [
+            ("يوتيوب", "YouTube", "youtube"),
+            ("إنستغرام", "Instagram", "instagram"),
+            ("تيك توك", "TikTok", "tiktok"),
+            ("واتساب", "WhatsApp", "whatsapp"),
+            ("تيليجرام", "Telegram", "tg"),
+            ("سناب شات", "Snapchat", "snapchat"),
+            ("فيسبوك", "Facebook", "fb"),
+            ("إكس", "X", "twitter"),
+            ("سبوتيفاي", "Spotify", "spotify"),
+            ("خرائط Google", "Google Maps", "comgooglemaps")
+        ]
+
+        var updated = apps
+        var didChange = false
+
+        for item in catalog {
+            guard let url = URL(string: "\(item.scheme)://"),
+                  UIApplication.shared.canOpenURL(url) else {
+                continue
+            }
+
+            let alreadySaved = updated.contains {
+                $0.scheme.caseInsensitiveCompare(item.scheme) == .orderedSame
+            }
+
+            guard !alreadySaved else { continue }
+
+            updated.append(
+                ManagedApp(
+                    name: isArabic ? item.name : item.englishName,
+                    scheme: item.scheme,
+                    note: isArabic ? "تم اكتشافه على الجهاز" : "Detected on this device"
+                )
+            )
+            didChange = true
+        }
+
+        if didChange {
+            save(updated)
+        }
+    }
+
     private func addApp(
         name: String,
         scheme: String,
@@ -674,9 +724,9 @@ private struct AddManagedAppView: View {
     @State private var note = ""
 
     private let gold = Color(
-        red: 0.83,
-        green: 0.66,
-        blue: 0.30
+        red: 0.12,
+        green: 0.88,
+        blue: 0.42
     )
 
     private var cleanName: String {
