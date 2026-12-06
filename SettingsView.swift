@@ -1,8 +1,9 @@
-
 import SwiftUI
 
 struct SettingsView: View {
     @AppStorage("appLanguage") private var appLanguage = "ar"
+
+    private let accent = Color(red: 0.12, green: 0.88, blue: 0.42)
 
     private var isArabic: Bool {
         appLanguage == "ar"
@@ -12,78 +13,125 @@ struct SettingsView: View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            VStack(alignment: .leading, spacing: 24) {
-                Text("SETTINGS")
-                    .font(.largeTitle.bold())
-                    .tracking(3)
-                    .foregroundStyle(.white)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("ALMASIH")
+                            .font(.system(size: 12, weight: .heavy))
+                            .tracking(3)
+                            .foregroundStyle(accent)
 
-                Text(isArabic ? "إعدادات التطبيق" : "Application Settings")
-                    .foregroundStyle(.gray)
+                        Text(isArabic ? "الإعدادات" : "SETTINGS")
+                            .font(.largeTitle.bold())
+                            .foregroundStyle(.white)
 
-                VStack(alignment: .leading, spacing: 16) {
-                    Label(
-                        isArabic ? "اللغة" : "Language",
-                        systemImage: "globe"
-                    )
-                    .font(.headline)
-                    .foregroundStyle(.white)
-
-                    Picker(
-                        isArabic ? "اختر اللغة" : "Choose Language",
-                        selection: $appLanguage
-                    ) {
-                        Text("العربية").tag("ar")
-                        Text("English").tag("en")
+                        Text(isArabic ? "تحكم بتفضيلات التطبيق" : "Manage your app preferences")
+                            .font(.subheadline)
+                            .foregroundStyle(.gray)
                     }
-                    .pickerStyle(.segmented)
-                }
-                .padding()
-                .background(Color.white.opacity(0.07))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                VStack(alignment: .leading, spacing: 12) {
-                    settingRow(
-                        isArabic ? "اسم التطبيق" : "App Name",
-                        "ALMASIH"
+                    VStack(alignment: .leading, spacing: 14) {
+                        Label(
+                            isArabic ? "اللغة" : "Language",
+                            systemImage: "globe"
+                        )
+                        .font(.headline)
+                        .foregroundStyle(accent)
+
+                        Picker(
+                            isArabic ? "اختر اللغة" : "Choose Language",
+                            selection: $appLanguage
+                        ) {
+                            Text("العربية").tag("ar")
+                            Text("English").tag("en")
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("language_picker")
+                    }
+                    .padding(16)
+                    .background(Color.white.opacity(0.06))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16)
+                            .stroke(accent.opacity(0.22), lineWidth: 1)
                     )
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                    settingRow(
-                        isArabic ? "الإصدار" : "Version",
-                        "1.0.0"
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(isArabic ? "معلومات التطبيق" : "APP INFORMATION")
+                            .font(.caption.bold())
+                            .tracking(1.5)
+                            .foregroundStyle(accent)
+                            .padding(.bottom, 12)
+
+                        settingRow(
+                            isArabic ? "اسم التطبيق" : "App Name",
+                            "ALMASIH"
+                        )
+
+                        Divider().overlay(Color.white.opacity(0.08))
+
+                        settingRow(
+                            isArabic ? "الإصدار" : "Version",
+                            "1.1.0"
+                        )
+
+                        Divider().overlay(Color.white.opacity(0.08))
+
+                        settingRow(
+                            isArabic ? "رقم البناء" : "Build",
+                            "44"
+                        )
+
+                        Divider().overlay(Color.white.opacity(0.08))
+
+                        settingRow(
+                            isArabic ? "النظام المدعوم" : "Supported iOS",
+                            "iOS 16+"
+                        )
+                    }
+                    .padding(16)
+                    .background(Color.white.opacity(0.06))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16)
+                            .stroke(accent.opacity(0.22), lineWidth: 1)
                     )
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                    settingRow(
-                        isArabic ? "النظام المدعوم" : "Supported iOS",
-                        "iOS 16+"
-                    )
-                }
-                .padding()
-                .background(Color.white.opacity(0.07))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.shield")
+                            .foregroundStyle(accent)
 
-                Spacer()
-
-                Text("ALMASIH ☦︎")
-                    .font(.caption.bold())
-                    .foregroundStyle(.gray)
+                        Text(
+                            isArabic
+                            ? "ALMASIH • أدوات النظام المتاحة وفق صلاحيات iOS"
+                            : "ALMASIH • System tools within iOS permissions"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.gray)
+                    }
                     .frame(maxWidth: .infinity)
+                    .padding(.top, 6)
+                }
+                .padding()
             }
-            .padding()
         }
         .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
         .preferredColorScheme(.dark)
     }
 
     private func settingRow(_ title: String, _ value: String) -> some View {
-        HStack {
+        HStack(spacing: 12) {
             Text(title)
+                .font(.subheadline)
                 .foregroundStyle(.gray)
 
-            Spacer()
+            Spacer(minLength: 12)
 
             Text(value)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white)
+                .multilineTextAlignment(.trailing)
         }
+        .padding(.vertical, 12)
     }
 }
