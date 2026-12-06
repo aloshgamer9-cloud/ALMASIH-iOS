@@ -1,3 +1,4 @@
+
 import SwiftUI
 import Foundation
 import Network
@@ -454,6 +455,8 @@ private struct ToolDetailView: View {
     let tool: ALMASIHTool
     let isArabic: Bool
 
+    @Environment(\.scenePhase) private var scenePhase
+
     @StateObject private var network = NetworkStatusObserver()
 
     @State private var batteryLevel: Float = -1
@@ -464,11 +467,11 @@ private struct ToolDetailView: View {
     @State private var storageAvailable = false
 
     private var batteryPercentage: String {
-        guard batteryLevel >= 0 else {
+        guard batteryLevel >= 0 && batteryLevel <= 1 else {
             return isArabic ? "غير متاح" : "Unavailable"
         }
 
-        return "\(Int(batteryLevel * 100))%"
+        return "\(Int((batteryLevel * 100).rounded()))%"
     }
 
     private var usedStorage: Int64 {
@@ -529,6 +532,13 @@ private struct ToolDetailView: View {
             if tool.id == 3 {
                 UIDevice.current.isBatteryMonitoringEnabled = true
                 refreshBattery()
+
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    guard UIDevice.current.isBatteryMonitoringEnabled else {
+                        return
+                    }
+                    refreshBattery()
+                }
             }
         }
         .onDisappear {
@@ -554,6 +564,20 @@ private struct ToolDetailView: View {
         ) { _ in
             if tool.id == 3 {
                 refreshBattery()
+            }
+        }
+        .onChange(of: scenePhase) { newPhase in
+            guard tool.id == 3 else { return }
+
+            if newPhase == .active {
+                UIDevice.current.isBatteryMonitoringEnabled = true
+
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    guard UIDevice.current.isBatteryMonitoringEnabled else {
+                        return
+                    }
+                    refreshBattery()
+                }
             }
         }
     }
@@ -721,23 +745,23 @@ private struct ToolDetailView: View {
     }
 
     private var deviceModelIdentifier: String {
-    var systemInfo = utsname()
-    uname(&systemInfo)
+        var systemInfo = utsname()
+        uname(&systemInfo)
 
-    let machineSize = MemoryLayout.size(
-        ofValue: systemInfo.machine
-    )
+        let machineSize = MemoryLayout.size(
+            ofValue: systemInfo.machine
+        )
 
-    return withUnsafePointer(to: &systemInfo.machine) {
-        pointer in
-        pointer.withMemoryRebound(
-            to: CChar.self,
-            capacity: machineSize
-        ) {
-            String(cString: $0)
+        return withUnsafePointer(to: &systemInfo.machine) {
+            pointer in
+            pointer.withMemoryRebound(
+                to: CChar.self,
+                capacity: machineSize
+            ) {
+                String(cString: $0)
+            }
         }
     }
-}
 
     private var thermalStateText: String {
         switch ProcessInfo.processInfo.thermalState {
@@ -896,8 +920,23 @@ private struct ToolDetailView: View {
     }
 
     private func refreshBattery() {
-        batteryLevel = UIDevice.current.batteryLevel
-        batteryState = UIDevice.current.batteryState
+        guard tool.id == 3 else { return }
+
+        let device = UIDevice.current
+
+        if !device.isBatteryMonitoringEnabled {
+            device.isBatteryMonitoringEnabled = true
+        }
+
+        let level = device.batteryLevel
+
+        if level >= 0 && level <= 1 {
+            batteryLevel = level
+        } else {
+            batteryLevel = -1
+        }
+
+        batteryState = device.batteryState
     }
 
     // MARK: App Settings
