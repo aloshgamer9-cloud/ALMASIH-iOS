@@ -77,13 +77,15 @@ struct ModulesView: View {
             ("مراقبة الشبكة", "حالة اتصال الشبكة ونوعها", "wifi"),
             ("تحليل التطبيقات", "معلومات وحدود إدارة التطبيقات", "app.badge"),
             ("أدوات النظام", "إعدادات التطبيق", "gearshape.2"),
-            ("مركز الأمان", "إرشادات حماية الجهاز", "shield.lefthalf.filled")
+            ("مركز الأمان", "إرشادات حماية الجهاز", "shield.lefthalf.filled"),
+            ("SHEEEN لغرفة اللعب", "واجهة مستقلة تجريبية", "gamecontroller.fill")
         ] : [
             ("System Monitor", "Device and battery information", "cpu"),
             ("Network Monitor", "Connection status and type", "wifi"),
             ("App Analysis", "App information and iOS limitations", "app.badge"),
             ("System Tools", "Application settings", "gearshape.2"),
-            ("Security Center", "Device security guidance", "shield.lefthalf.filled")
+            ("Security Center", "Device security guidance", "shield.lefthalf.filled"),
+            ("SHEEEN Room Panel", "Standalone room UI demo", "gamecontroller.fill")
         ]
 
         return values.enumerated().map {
@@ -189,6 +191,8 @@ private struct ModuleDetailView: View {
                         systemTools
                     case 4:
                         securityInformation
+                    case 5:
+                        SHEEENRoomPanel(isArabic: isArabic)
                     default:
                         Text(isArabic ? "الوحدة غير متاحة" : "Module unavailable")
                             .foregroundStyle(.white)
