@@ -35,7 +35,7 @@ final class ALMASIUITests: XCTestCase {
 
         modulesTab.tap()
 
-        for index in 0...4 {
+        for index in 0...5 {
             let module = app.buttons["module_button_\(index)"]
 
             XCTAssertTrue(
@@ -56,6 +56,29 @@ final class ALMASIUITests: XCTestCase {
 
             XCTAssertTrue(module.waitForExistence(timeout: 15))
         }
+    }
+
+
+    func testSHEEENPanelCounterControls() {
+        let modulesTab = app.buttons["tab_1"]
+        XCTAssertTrue(modulesTab.waitForExistence(timeout: 15))
+        modulesTab.tap()
+
+        let sheeen = app.buttons["module_button_5"]
+        XCTAssertTrue(sheeen.waitForExistence(timeout: 15))
+        sheeen.tap()
+
+        let add = app.buttons["sheeen_counter_add"]
+        let reset = app.buttons["sheeen_counter_reset"]
+        let count = app.staticTexts["sheeen_demo_count"]
+        XCTAssertTrue(add.waitForExistence(timeout: 15))
+        XCTAssertTrue(reset.exists)
+        XCTAssertTrue(count.exists)
+
+        add.tap()
+        XCTAssertEqual(count.label, "1")
+        reset.tap()
+        XCTAssertEqual(count.label, "0")
     }
 
     func testEveryToolOpensAndReturns() {
