@@ -21,14 +21,16 @@ struct ContentView: View {
             ("المراقبة", "waveform.path"),
             ("الأدوات", "wrench.and.screwdriver"),
             ("التشخيص", "stethoscope"),
-            ("الإعدادات", "gearshape")
+            ("الإعدادات", "gearshape"),
+            ("المتجر", "bag")
         ] : [
             ("Home", "house"),
             ("Modules", "square.grid.2x2"),
             ("Monitor", "waveform.path"),
             ("Tools", "wrench.and.screwdriver"),
             ("Diagnostics", "stethoscope"),
-            ("Settings", "gearshape")
+            ("Settings", "gearshape"),
+            ("Store", "bag")
         ]
     }
 
@@ -56,6 +58,8 @@ struct ContentView: View {
                         )
                     case 5:
                         SettingsView()
+                    case 6:
+                        StoreHomeView()
                     default:
                         homeContent
                     }
