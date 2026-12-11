@@ -223,4 +223,31 @@ final class ALMASIUITests: XCTestCase {
             "Diagnostics title was not found in either language"
         )
     }
+
+    func testStoreTabLoads() {
+        let storeTab = app.buttons["tab_6"]
+
+        XCTAssertTrue(
+            storeTab.waitForExistence(timeout: 15),
+            "Store tab was not found"
+        )
+
+        storeTab.tap()
+
+        XCTAssertTrue(
+            app.staticTexts["store_home_title"].waitForExistence(timeout: 15),
+            "Store home title was not found"
+        )
+
+        XCTAssertTrue(
+            app.textFields["store_search_field"].exists,
+            "Store search field was not found"
+        )
+
+        XCTAssertTrue(
+            app.buttons["store_category_games"].exists,
+            "Store game category was not found"
+        )
+    }
+
 }
