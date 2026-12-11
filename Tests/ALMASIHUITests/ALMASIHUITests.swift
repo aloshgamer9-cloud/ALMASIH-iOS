@@ -10,6 +10,24 @@ final class ALMASIUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launch()
+        let continueButton = app.buttons["welcome_continue"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 15))
+        continueButton.tap()
+    }
+
+    func testWelcomeScreenShowsDeveloperAndContactLinks() {
+        app.terminate()
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["welcome_developer_name"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.links["welcome_instagram"].exists)
+        XCTAssertTrue(app.links["welcome_telegram"].exists)
+        XCTAssertTrue(app.links["welcome_whatsapp"].exists)
+
+        let continueButton = app.buttons["welcome_continue"]
+        XCTAssertTrue(continueButton.exists)
+        continueButton.tap()
+        XCTAssertTrue(app.buttons["tab_0"].waitForExistence(timeout: 15))
     }
 
     func testAllMainTabsAreReachable() {
