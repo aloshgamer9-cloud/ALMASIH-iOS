@@ -106,7 +106,7 @@ struct MonitorView: View {
                             .tracking(3)
                             .foregroundStyle(accent)
 
-                        Text(isArabic ? "المراقبة المباشرة" : "LIVE MONITOR")
+                        Text(isArabic ? "مراقبة حالة الجهاز" : "Device Status Monitor")
                             .font(.largeTitle.bold())
                             .foregroundStyle(.white)
 
