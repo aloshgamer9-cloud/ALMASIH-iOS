@@ -3,6 +3,14 @@ name: ALMASIH iOS Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/live-monitor-history
+    paths:
+      - 'App/**'
+      - 'Tests/**'
+      - 'project.yml'
+      - '.github/workflows/ios.yml'
   pull_request:
     branches:
       - main
