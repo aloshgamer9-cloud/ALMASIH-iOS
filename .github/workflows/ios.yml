@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - feature/live-monitor-history
+      - feature/almasih-store-home
     paths:
       - 'App/**'
       - 'Tests/**'
