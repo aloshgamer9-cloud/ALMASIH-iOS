@@ -150,7 +150,7 @@ jobs:
           retention-days: 7
 
   publish-release:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     name: Publish Download Release
     needs: [build-simulator, build-unsigned-ipa]
     runs-on: ubuntu-latest
