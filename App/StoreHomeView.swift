@@ -466,55 +466,58 @@ struct StoreHomeView: View {
     }
 
     private func storeGridCard(_ item: ALMASIHStoreItem) -> some View {
-        Button {
-            selectedItem = item
-        } label: {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack {
-                    itemIcon(item, size: 45)
-                    Spacer()
-                    Button {
-                        toggleFavorite(item)
-                    } label: {
-                        Image(systemName: favorites.contains(item.id) ? "heart.fill" : "heart")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(favorites.contains(item.id) ? .red : .gray)
-                            .frame(width: 30, height: 30)
-                            .background(Color.white.opacity(0.05))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isArabic ? "تبديل المفضلة" : "Toggle favorite")
-                    .accessibilityIdentifier("store_favorite_\(item.id)")
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                itemIcon(item, size: 45)
+                Spacer()
+                Button {
+                    toggleFavorite(item)
+                } label: {
+                    Image(systemName: favorites.contains(item.id) ? "heart.fill" : "heart")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(favorites.contains(item.id) ? .red : .gray)
+                        .frame(width: 30, height: 30)
+                        .background(Color.white.opacity(0.05))
+                        .clipShape(Circle())
                 }
-
-                Text(item.name)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-
-                Text(item.subtitle)
-                    .font(.system(size: 9))
-                    .foregroundStyle(.gray)
-                    .lineLimit(2)
-                    .frame(minHeight: 26, alignment: .topLeading)
-
-                Text(isArabic ? "معاينة" : "PREVIEW")
-                    .font(.system(size: 8, weight: .heavy))
-                    .foregroundStyle(accent)
+                .buttonStyle(.plain)
+                .accessibilityLabel(isArabic ? "تبديل المفضلة" : "Toggle favorite")
+                .accessibilityIdentifier("store_favorite_\\(item.id)")
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.05))
-            .overlay(
-                RoundedRectangle(cornerRadius: 15)
-                    .stroke(Color.white.opacity(0.07), lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 15))
-            .contentShape(Rectangle())
+
+            Button {
+                selectedItem = item
+            } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(item.name)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+
+                    Text(item.subtitle)
+                        .font(.system(size: 9))
+                        .foregroundStyle(.gray)
+                        .lineLimit(2)
+                        .frame(minHeight: 26, alignment: .topLeading)
+
+                    Text(isArabic ? "معاينة" : "PREVIEW")
+                        .font(.system(size: 8, weight: .heavy))
+                        .foregroundStyle(accent)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("store_item_\\(item.id)")
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("store_item_\(item.id)")
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.05))
+        .overlay(
+            RoundedRectangle(cornerRadius: 15)
+                .stroke(Color.white.opacity(0.07), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 15))
     }
 
     private func itemIcon(_ item: ALMASIHStoreItem, size: CGFloat) -> some View {
