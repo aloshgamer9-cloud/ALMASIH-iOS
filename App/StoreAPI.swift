@@ -18,7 +18,8 @@ struct StoreSession: Codable {
     let memberId: String
     let expiresAt: Double
 
-    var isValid: Bool { expiresAt > Date().timeIntervalSince1970 * 1000 }
+    var isOwner: Bool { memberId == "owner" }
+    var isValid: Bool { isOwner || expiresAt > Date().timeIntervalSince1970 * 1000 }
 }
 
 private enum StoreSessionKeychain {
@@ -80,6 +81,27 @@ final class ALMASIHStoreService: ObservableObject {
     @Published var downloadedFileURL: URL?
 
     private let baseURL = URL(string: "https://almasih-ios.aloshgamer9.workers.dev")!
+
+    func activateOwner(ownerKey: String) async throws {
+        let key = ownerKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard key.count >= 32 else {
+            throw NSError(domain: "ALMASIHStore", code: 400,
+                          userInfo: [NSLocalizedDescriptionKey: "مفتاح المالك غير صالح."])
+        }
+        var request = URLRequest(url: baseURL.appendingPathComponent("store/auth/owner"))
+        request.httpMethod = "POST"
+        request.setValue("Bearer \\(key)", forHTTPHeaderField: "Authorization")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw serverError(data, response)
+        }
+        let ownerSession = StoreSession(token: key, memberId: "owner",
+            expiresAt: Date.distantFuture.timeIntervalSince1970 * 1000)
+        try StoreSessionKeychain.save(ownerSession)
+        session = ownerSession
+        errorMessage = nil
+        load()
+    }
 
     func redeem(invitationCode: String) async throws {
         var request = URLRequest(url: baseURL.appendingPathComponent("store/auth/redeem"))
