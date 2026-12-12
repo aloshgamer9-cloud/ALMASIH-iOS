@@ -47,8 +47,8 @@ export default {
           !(ipa instanceof File) || !(icon instanceof File)) {
         return response({ error: "Missing or invalid app metadata, IPA, or icon." }, 400);
       }
-      if (!ipa.name.toLowerCase().endsWith(".ipa") || ipa.size > 500 * 1024 * 1024) {
-        return response({ error: "IPA must be a valid .ipa file under 500 MB." }, 400);
+      if (!ipa.name.toLowerCase().endsWith(".ipa") || ipa.size > 90 * 1024 * 1024) {
+        return response({ error: "IPA must be a valid .ipa file under 90 MB." }, 400);
       }
       if (!icon.type.startsWith("image/") || icon.size > 5 * 1024 * 1024) {
         return response({ error: "Icon must be an image under 5 MB." }, 400);
