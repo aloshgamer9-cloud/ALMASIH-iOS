@@ -1,19 +1,41 @@
-# ALMASIH Store backend integration
+# ALMASIH Store: invitation-only membership
 
-This folder contains the owner-only store upload API starter. It is not yet deployed.
+This Worker file combines the existing ALMASIH health and speed-test routes with the store API. Do not deploy until the Cloudflare resources and secrets below have been created and bound to the production Worker.
 
-## Required bindings and secret
-- KV namespace binding: STORE_APPS
-- R2 bucket binding: STORE_FILES (bucket name: almasih-store-files)
-- Worker secret: STORE_ADMIN_TOKEN
+## Membership rules
+- A developer-created invitation code can be redeemed once.
+- Each successful redemption creates a random bearer session stored only as a SHA-256 hash in D1.
+- Membership expires 30 days after redemption.
+- Catalog access and IPA downloads require a valid, unexpired, non-revoked member token.
+- Invitation codes expire after 30 days if unused.
+- Admin operations require the STORE_ADMIN_TOKEN secret. Never put that secret in the iOS app or source control.
+- The current client keeps the member token in iOS Keychain. This first version is an invite-bound device session, not an email/password account or cross-device recovery system.
 
-## Important deployment safeguard
-The existing production Worker at almasih-ios.aloshgamer9.workers.dev also serves the app's network and speed-test endpoints. Do not deploy this starter by itself: doing so would replace those existing routes. First merge the routes from the currently deployed Worker source into worker.js, then deploy and test all old and new endpoints together. The current source is not present in this repository, so deployment is intentionally not automated.
+## Cloudflare resources
+Create these resources in the same Cloudflare account:
+1. KV namespace for app catalog; bind as STORE_APPS.
+2. R2 bucket named almasih-store-files; bind as STORE_FILES.
+3. D1 database named almasih-store-db; bind as STORE_DB.
+4. Worker secret STORE_ADMIN_TOKEN with a long random value.
 
-## API
-- GET /store/apps — public list of published apps
-- POST /store/admin/apps — owner-only multipart upload with name, description, version, category, ipa, and icon
-- GET /store/file/{id}/ipa — download uploaded IPA
-- GET /store/file/{id}/icon — app icon
+Update the placeholder KV and D1 IDs in wrangler.toml with the real IDs. Apply the SQL migration:
+```sh
+wrangler d1 execute almasih-store-db --remote --file=./migrations/0001_store_membership.sql
+```
+Then deploy from this directory:
+```sh
+wrangler deploy
+```
 
-iOS installation is not automatic: uploaded IPAs still need a supported signing and distribution process. Broadcast push notifications require APNs setup and are a later stage; this starter does not send them.
+For an existing dashboard-managed Worker, add the D1/KV/R2 bindings and secret to that same Worker before replacing its source with worker.js. The file includes the original /health, /speed/download and /speed/upload routes. Verify all three after deployment.
+
+## Routes
+- POST /store/auth/redeem — JSON { "code": "ALM-..." }; consumes a single-use invite and returns a 30-day member token.
+- GET /store/apps — member bearer token required.
+- GET /store/file/{id}/icon and /ipa — member bearer token required.
+- POST /store/admin/invites — admin bearer token, JSON { "count": 1..50 }; returns codes once.
+- POST /store/admin/apps — admin bearer token, multipart IPA and icon upload.
+- DELETE /store/admin/apps/{id} — admin-only unpublish and delete stored objects.
+- POST /store/admin/members/{id}/revoke — admin-only membership revocation.
+
+Invitation codes are returned only at creation time; store them securely. If a member loses their Keychain session, revoke that membership and issue a new invite. iOS cannot silently install an IPA: a compatible signing and distribution flow is still required.
