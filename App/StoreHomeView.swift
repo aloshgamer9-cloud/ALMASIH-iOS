@@ -46,16 +46,33 @@ struct StoreHomeView: View {
                 }
             }
         }
-        .alert(isArabic ? "تم تجهيز ملف IPA" : "IPA ready", isPresented: Binding(
+        .sheet(isPresented: Binding(
             get: { store.downloadedFileURL != nil },
             set: { if !$0 { store.downloadedFileURL = nil } }
         )) {
-            if let fileURL = store.downloadedFileURL {
-                ShareLink(item: fileURL) { Text(isArabic ? "مشاركة / حفظ الملف" : "Share / Save file") }
+            NavigationStack {
+                VStack(spacing: 18) {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 42)).foregroundStyle(accent)
+                    Text(isArabic ? "تم تجهيز ملف IPA" : "IPA ready").font(.headline).foregroundStyle(.white)
+                    if let fileURL = store.downloadedFileURL {
+                        ShareLink(item: fileURL) {
+                            Label(isArabic ? "مشاركة / حفظ الملف" : "Share / Save file", systemImage: "square.and.arrow.up")
+                                .font(.system(size: 14, weight: .bold)).foregroundStyle(.black)
+                                .frame(maxWidth: .infinity).padding(14).background(accent)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                    }
+                    Text(isArabic ? "التثبيت يحتاج إلى توقيع وطريقة توزيع متوافقة مع iOS." : "Installation requires compatible iOS signing and distribution.")
+                        .font(.system(size: 11)).foregroundStyle(.gray).multilineTextAlignment(.center)
+                }
+                .padding(22).background(Color.black.ignoresSafeArea())
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(isArabic ? "إغلاق" : "Close") { store.downloadedFileURL = nil }
+                    }
+                }
             }
-            Button(isArabic ? "إغلاق" : "Close", role: .cancel) { store.downloadedFileURL = nil }
-        } message: {
-            Text(isArabic ? "تم تنزيل الملف. يحتاج التثبيت إلى توقيع وطريقة توزيع متوافقة مع iOS." : "File downloaded. Installation still requires compatible iOS signing and distribution.")
+            .preferredColorScheme(.dark)
         }
     }
 
