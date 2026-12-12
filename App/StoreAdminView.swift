@@ -5,10 +5,18 @@ import UIKit
 
 struct StoreAdminView: View {
     let isArabic: Bool
+    let ownerToken: String
     let onPublished: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var token = ""
+    @State private var token: String
+
+    init(isArabic: Bool, ownerToken: String, onPublished: @escaping () -> Void) {
+        self.isArabic = isArabic
+        self.ownerToken = ownerToken
+        self.onPublished = onPublished
+        _token = State(initialValue: ownerToken)
+    }
     @State private var appName = ""
     @State private var appDescription = ""
     @State private var version = "1.0.0"
@@ -36,10 +44,8 @@ struct StoreAdminView: View {
                         Label(isArabic ? "لوحة المطور الخاصة" : "PRIVATE DEVELOPER PANEL", systemImage: "lock.shield")
                             .font(.system(size: 13, weight: .heavy)).foregroundStyle(accent)
 
-                        SecureField(isArabic ? "رمز إدارة المتجر" : "Store admin token", text: $token)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .padding(13).background(Color.white.opacity(0.06))
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        Label(isArabic ? "تم التحقق من صلاحية المالك" : "Owner access verified", systemImage: "checkmark.seal.fill")
+                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(accent)
 
                         sectionTitle(isArabic ? "رموز الدعوة" : "INVITATION CODES")
                         Text(isArabic ? "كل رمز صالح للاستخدام مرة واحدة، ويمنح 30 يوماً من العضوية." :

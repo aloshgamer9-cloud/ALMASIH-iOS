@@ -10,6 +10,10 @@ struct StoreHomeView: View {
     @State private var invitationCode = ""
     @State private var redeeming = false
     @State private var redeemError: String?
+    @State private var showOwnerEntry = false
+    @State private var ownerKey = ""
+    @State private var ownerActivating = false
+    @State private var ownerError: String?
     private let accent = Color(red: 0.12, green: 0.88, blue: 0.42)
     private var isArabic: Bool { appLanguage == "ar" }
 
@@ -36,7 +40,7 @@ struct StoreHomeView: View {
         .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
         .onAppear { store.load() }
         .sheet(isPresented: $showAdmin) {
-            StoreAdminView(isArabic: isArabic) { store.load() }
+            StoreAdminView(isArabic: isArabic, ownerToken: store.session?.isOwner == true ? (store.session?.token ?? "") : "") { store.load() }
         }
         .sheet(item: $selectedApp) { app in
             StoreAppDetailView(app: app, isArabic: isArabic, accent: accent) {
@@ -117,6 +121,28 @@ struct StoreHomeView: View {
                 if let redeemError {
                     Text(redeemError).font(.system(size: 11)).foregroundStyle(.orange)
                 }
+                Button { showOwnerEntry.toggle(); ownerError = nil } label: {
+                    Label(isArabic ? "دخول المطوّر" : "DEVELOPER ACCESS", systemImage: "crown.fill")
+                        .font(.system(size: 12, weight: .bold)).foregroundStyle(accent)
+                        .frame(maxWidth: .infinity).padding(13).background(accent.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+                if showOwnerEntry {
+                    SecureField(isArabic ? "مفتاح المالك" : "Owner key", text: $ownerKey)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .padding(13).background(Color.white.opacity(0.07))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    Button { activateOwner() } label: {
+                        HStack {
+                            if ownerActivating { ProgressView().tint(.black) }
+                            Text(isArabic ? "تفعيل دخول المطوّر" : "ACTIVATE OWNER ACCESS")
+                        }
+                        .font(.system(size: 12, weight: .heavy)).foregroundStyle(.black)
+                        .frame(maxWidth: .infinity).padding(13).background(accent)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }.disabled(ownerActivating || ownerKey.count < 32)
+                    if let ownerError { Text(ownerError).font(.system(size: 11)).foregroundStyle(.orange) }
+                }
                 Spacer(minLength: 35)
             }
             .padding(22)
@@ -137,10 +163,12 @@ struct StoreHomeView: View {
                             .accessibilityIdentifier("store_home_title")
                     }
                     Spacer()
-                    Button { showAdmin = true } label: {
-                        Image(systemName: "lock.shield").font(.system(size: 18, weight: .semibold)).foregroundStyle(accent)
-                            .frame(width: 42, height: 42).background(Color.white.opacity(0.06))
-                            .clipShape(RoundedRectangle(cornerRadius: 13))
+                    if store.session?.isOwner == true {
+                        Button { showAdmin = true } label: {
+                            Image(systemName: "lock.shield").font(.system(size: 18, weight: .semibold)).foregroundStyle(accent)
+                                .frame(width: 42, height: 42).background(Color.white.opacity(0.06))
+                                .clipShape(RoundedRectangle(cornerRadius: 13))
+                        }
                     }
                     Button { store.signOut() } label: {
                         Image(systemName: "rectangle.portrait.and.arrow.right").foregroundStyle(.gray)
@@ -149,10 +177,13 @@ struct StoreHomeView: View {
                     .accessibilityLabel(isArabic ? "تسجيل الخروج" : "Sign out")
                 }
 
-                if let expiry = store.session?.expiresAt {
+                if let expiry = store.session?.expiresAt, store.session?.isOwner != true {
                     Text(isArabic ? "تنتهي العضوية: \(Date(timeIntervalSince1970: expiry / 1000).formatted(date: .numeric, time: .omitted))" :
                         "Membership expires: \(Date(timeIntervalSince1970: expiry / 1000).formatted(date: .numeric, time: .omitted))")
                         .font(.system(size: 10)).foregroundStyle(accent)
+                } else if store.session?.isOwner == true {
+                    Text(isArabic ? "دخول المطوّر • صلاحية المالك" : "Developer access • Owner")
+                        .font(.system(size: 10, weight: .bold)).foregroundStyle(accent)
                 }
 
                 HStack(spacing: 10) {
@@ -222,6 +253,19 @@ struct StoreHomeView: View {
                     .foregroundStyle(accent.opacity(0.8)).frame(maxWidth: .infinity).padding(.top, 8)
             }
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 25)
+        }
+    }
+
+    private func activateOwner() {
+        ownerActivating = true
+        ownerError = nil
+        Task {
+            do {
+                try await store.activateOwner(ownerKey: ownerKey)
+                ownerKey = ""
+                showOwnerEntry = false
+            } catch { ownerError = error.localizedDescription }
+            ownerActivating = false
         }
     }
 
