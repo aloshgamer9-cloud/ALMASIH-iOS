@@ -20,9 +20,16 @@ final class ALMASIUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.staticTexts["welcome_developer_name"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.links["welcome_instagram"].exists)
-        XCTAssertTrue(app.links["welcome_telegram"].exists)
-        XCTAssertTrue(app.links["welcome_whatsapp"].exists)
+        let instagramLink = app.descendants(matching: .any)
+            .matching(identifier: "welcome_instagram").firstMatch
+        let telegramLink = app.descendants(matching: .any)
+            .matching(identifier: "welcome_telegram").firstMatch
+        let whatsappLink = app.descendants(matching: .any)
+            .matching(identifier: "welcome_whatsapp").firstMatch
+
+        XCTAssertTrue(instagramLink.waitForExistence(timeout: 15))
+        XCTAssertTrue(telegramLink.waitForExistence(timeout: 15))
+        XCTAssertTrue(whatsappLink.waitForExistence(timeout: 15))
 
         let continueButton = app.buttons["welcome_continue"]
         XCTAssertTrue(continueButton.exists)
