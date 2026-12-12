@@ -176,7 +176,7 @@ export default {
     }
 
     if (request.method === "GET" && path === "/owner") {
-      const html = String.raw\`<!doctype html>
+      const html = String.raw`<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -226,7 +226,7 @@ $("addApp").onclick=async()=>{try{await api("/owner/apps","POST",{name:$("appNam
 $("refreshApps").onclick=()=>loadApps().catch(e=>status(e.message));
 $("refreshSubs").onclick=()=>loadSubs().catch(e=>status(e.message));
 $("apps").onclick=async e=>{const id=e.target?.dataset?.delete;if(!id)return;if(!confirm("حذف هذا التطبيق من قائمة المتجر؟"))return;try{await api("/owner/apps/"+id,"DELETE");await loadApps();status("تم حذف التطبيق.")}catch(err){status(err.message)}};
-</script></body></html>\`;
+</script></body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
 
