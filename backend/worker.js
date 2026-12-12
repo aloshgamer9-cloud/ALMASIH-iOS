@@ -211,6 +211,14 @@ export default {
         return json({ success: true });
       }
 
+      if (url.pathname === "/store/admin/members" && request.method === "GET") {
+        if (!adminAuthorized(request, env)) return json({ error: "Unauthorized." }, 401);
+        const result = await env.STORE_DB.prepare(
+          "SELECT id, created_at, expires_at, revoked_at FROM store_members ORDER BY created_at DESC LIMIT 200"
+        ).all();
+        return json({ members: result.results || [] });
+      }
+
       const revokeMember = url.pathname.match(/^\/store\/admin\/members\/([a-f0-9-]+)\/revoke$/i);
       if (revokeMember && request.method === "POST") {
         if (!adminAuthorized(request, env)) return json({ error: "Unauthorized." }, 401);
@@ -221,10 +229,12 @@ export default {
       }
 
       if (url.pathname.startsWith("/store/file/") && request.method === "GET") {
-        const auth = await requireMember(request, env);
-        if (auth.response) return auth.response;
         const match = url.pathname.match(/^\/store\/file\/([a-f0-9-]+)\/(icon|ipa)$/i);
         if (!match) return json({ error: "Not found." }, 404);
+        if (match[2] === "ipa") {
+          const auth = await requireMember(request, env);
+          if (auth.response) return auth.response;
+        }
         const item = await env.STORE_APPS.get(match[1], "json");
         if (!item || item.published !== true) return json({ error: "Not found." }, 404);
         const key = match[2] === "icon" ? (item.iconKey || `apps/${item.id}/icon`) : item.ipaKey;
