@@ -9,3 +9,9 @@ id = "REPLACE_WITH_KV_NAMESPACE_ID"
 [[r2_buckets]]
 binding = "STORE_FILES"
 bucket_name = "almasih-store-files"
+
+[[d1_databases]]
+binding = "STORE_DB"
+database_name = "almasih-store-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"

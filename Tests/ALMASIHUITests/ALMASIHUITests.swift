@@ -270,19 +270,18 @@ final class ALMASIUITests: XCTestCase {
         storeTab.tap()
 
         XCTAssertTrue(
-            app.staticTexts["store_home_title"].waitForExistence(timeout: 15),
-            "Store home title was not found"
+            app.staticTexts["store_membership_title"].waitForExistence(timeout: 15),
+            "Invitation-only membership screen was not found"
         )
 
         XCTAssertTrue(
-            app.textFields["store_search_field"].exists,
-            "Store search field was not found"
+            app.textFields["store_invitation_code"].exists,
+            "Invitation code field was not found"
         )
 
-        XCTAssertTrue(
-            app.buttons["store_category_games"].exists,
-            "Store game category was not found"
-        )
+        let activateButton = app.buttons["store_invitation_activate"]
+        XCTAssertTrue(activateButton.exists, "Membership activation button was not found")
+        XCTAssertFalse(activateButton.isEnabled, "Activation must require an invitation code")
     }
 
 }
