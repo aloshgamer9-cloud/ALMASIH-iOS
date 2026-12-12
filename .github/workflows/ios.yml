@@ -8,11 +8,13 @@ on:
       - feature/live-monitor-history
       - feature/almasih-store-home
       - feature/settings-central-hub
+      - feature/owner-app-store
     paths:
       - 'App/**'
       - 'Tests/**'
       - 'project.yml'
       - '.github/workflows/ios.yml'
+      - 'backend/**'
   pull_request:
     branches:
       - main
