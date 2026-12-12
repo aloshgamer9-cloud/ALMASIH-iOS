@@ -89,6 +89,7 @@ struct StoreHomeView: View {
                     .font(.system(size: 19, weight: .black)).tracking(2).foregroundStyle(accent)
                 Text(isArabic ? "متجر خاص بالمشتركين" : "PRIVATE MEMBERS STORE")
                     .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                    .accessibilityIdentifier("store_membership_title")
                 Text(isArabic ? "أدخل رمز الدعوة لتفعيل عضويتك لمدة 30 يوماً." : "Enter your invitation code to activate a 30-day membership.")
                     .font(.system(size: 12)).foregroundStyle(.gray).multilineTextAlignment(.center)
                 TextField("ALM-XXXXXXXXXXXXXXXXXXXXXXXX", text: $invitationCode)
@@ -112,6 +113,7 @@ struct StoreHomeView: View {
                     .background(accent).clipShape(RoundedRectangle(cornerRadius: 13))
                 }
                 .disabled(redeeming || invitationCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityIdentifier("store_invitation_activate")
                 if let redeemError {
                     Text(redeemError).font(.system(size: 11)).foregroundStyle(.orange)
                 }
