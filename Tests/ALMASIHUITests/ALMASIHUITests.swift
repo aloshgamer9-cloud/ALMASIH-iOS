@@ -10,15 +10,16 @@ final class ALMASIUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launch()
+    }
+
+    private func continueToApp() {
         let continueButton = app.buttons["welcome_continue"]
         XCTAssertTrue(continueButton.waitForExistence(timeout: 15))
         continueButton.tap()
+        XCTAssertTrue(app.buttons["tab_0"].waitForExistence(timeout: 15))
     }
 
     func testWelcomeScreenShowsDeveloperAndContactLinks() {
-        app.terminate()
-        app.launch()
-
         XCTAssertTrue(app.staticTexts["welcome_developer_name"].waitForExistence(timeout: 15))
         let instagramLink = app.descendants(matching: .any)
             .matching(identifier: "welcome_instagram").firstMatch
@@ -38,6 +39,7 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testAllMainTabsAreReachable() {
+        continueToApp()
         for index in 0...2 {
             let tab = app.buttons["tab_\(index)"]
 
@@ -51,6 +53,7 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testEveryModuleOpensAndReturns() {
+        continueToApp()
         let settingsTab = app.buttons["tab_1"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
         settingsTab.tap()
@@ -82,6 +85,7 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testEveryToolOpensAndReturns() {
+        continueToApp()
         let settingsTab = app.buttons["tab_1"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
         settingsTab.tap()
@@ -113,6 +117,7 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testNetworkCheckReturnsAResult() {
+        continueToApp()
         let settingsTab = app.buttons["tab_1"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
         settingsTab.tap()
@@ -174,6 +179,7 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testMonitorInformationAndLanguageSwitch() {
+        continueToApp()
         let settingsTab = app.buttons["tab_1"]
 
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
@@ -230,6 +236,7 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testDiagnosticsTabLoads() {
+        continueToApp()
         let settingsTab = app.buttons["tab_1"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
         settingsTab.tap()
@@ -252,6 +259,7 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testStoreTabLoads() {
+        continueToApp()
         let storeTab = app.buttons["tab_2"]
 
         XCTAssertTrue(
