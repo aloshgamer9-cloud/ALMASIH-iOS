@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import PhotosUI
+import UIKit
 
 struct StoreAdminView: View {
     let isArabic: Bool
