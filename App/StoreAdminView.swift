@@ -138,6 +138,7 @@ struct StoreAdminView: View {
 
             do {
                 let ipa = try Data(contentsOf: ipaURL)
+                let iconPNG = UIImage(data: iconData)?.pngData() ?? iconData
                 let boundary = "ALMASIH-\(UUID().uuidString)"
                 var body = Data()
 
@@ -162,7 +163,7 @@ struct StoreAdminView: View {
                 field("version", version)
                 field("category", category)
                 file("ipa", ipaURL.lastPathComponent, "application/octet-stream", ipa)
-                file("icon", "icon.png", "image/png", iconData)
+                file("icon", "icon.png", "image/png", iconPNG)
                 append("--\(boundary)--\r\n")
 
                 var request = URLRequest(url: endpoint)
