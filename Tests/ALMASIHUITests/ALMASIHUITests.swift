@@ -12,8 +12,35 @@ final class ALMASIUITests: XCTestCase {
         app.launch()
     }
 
+    private func continueToApp() {
+        let continueButton = app.buttons["welcome_continue"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 15))
+        continueButton.tap()
+        XCTAssertTrue(app.buttons["tab_0"].waitForExistence(timeout: 15))
+    }
+
+    func testWelcomeScreenShowsDeveloperAndContactLinks() {
+        XCTAssertTrue(app.staticTexts["welcome_developer_name"].waitForExistence(timeout: 15))
+        let instagramLink = app.descendants(matching: .any)
+            .matching(identifier: "welcome_instagram").firstMatch
+        let telegramLink = app.descendants(matching: .any)
+            .matching(identifier: "welcome_telegram").firstMatch
+        let whatsappLink = app.descendants(matching: .any)
+            .matching(identifier: "welcome_whatsapp").firstMatch
+
+        XCTAssertTrue(instagramLink.waitForExistence(timeout: 15))
+        XCTAssertTrue(telegramLink.waitForExistence(timeout: 15))
+        XCTAssertTrue(whatsappLink.waitForExistence(timeout: 15))
+
+        let continueButton = app.buttons["welcome_continue"]
+        XCTAssertTrue(continueButton.exists)
+        continueButton.tap()
+        XCTAssertTrue(app.buttons["tab_0"].waitForExistence(timeout: 15))
+    }
+
     func testAllMainTabsAreReachable() {
-        for index in 0...5 {
+        continueToApp()
+        for index in 0...2 {
             let tab = app.buttons["tab_\(index)"]
 
             XCTAssertTrue(
@@ -26,14 +53,13 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testEveryModuleOpensAndReturns() {
-        let modulesTab = app.buttons["tab_1"]
-
-        XCTAssertTrue(
-            modulesTab.waitForExistence(timeout: 15),
-            "Modules tab was not found"
-        )
-
-        modulesTab.tap()
+        continueToApp()
+        let settingsTab = app.buttons["tab_1"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
+        settingsTab.tap()
+        let modulesEntry = app.buttons["settings_section_modules"]
+        XCTAssertTrue(modulesEntry.waitForExistence(timeout: 15))
+        modulesEntry.tap()
 
         for index in 0...4 {
             let module = app.buttons["module_button_\(index)"]
@@ -59,10 +85,13 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testEveryToolOpensAndReturns() {
-        let toolsTab = app.buttons["tab_3"]
-
-        XCTAssertTrue(toolsTab.waitForExistence(timeout: 15))
-        toolsTab.tap()
+        continueToApp()
+        let settingsTab = app.buttons["tab_1"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
+        settingsTab.tap()
+        let toolsEntry = app.buttons["settings_section_tools"]
+        XCTAssertTrue(toolsEntry.waitForExistence(timeout: 15))
+        toolsEntry.tap()
 
         for index in 0...4 {
             let tool = app.buttons["tool_button_\(index)"]
@@ -88,10 +117,13 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testNetworkCheckReturnsAResult() {
-        let toolsTab = app.buttons["tab_3"]
-
-        XCTAssertTrue(toolsTab.waitForExistence(timeout: 15))
-        toolsTab.tap()
+        continueToApp()
+        let settingsTab = app.buttons["tab_1"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
+        settingsTab.tap()
+        let toolsEntry = app.buttons["settings_section_tools"]
+        XCTAssertTrue(toolsEntry.waitForExistence(timeout: 15))
+        toolsEntry.tap()
 
         let networkTool = app.buttons["tool_button_0"]
 
@@ -147,7 +179,8 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testMonitorInformationAndLanguageSwitch() {
-        let settingsTab = app.buttons["tab_5"]
+        continueToApp()
+        let settingsTab = app.buttons["tab_1"]
 
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
         settingsTab.tap()
@@ -157,10 +190,9 @@ final class ALMASIUITests: XCTestCase {
         XCTAssertTrue(arabic.waitForExistence(timeout: 15))
         arabic.tap()
 
-        let monitorTab = app.buttons["tab_2"]
-
-        XCTAssertTrue(monitorTab.waitForExistence(timeout: 15))
-        monitorTab.tap()
+        let monitorEntry = app.buttons["settings_section_monitor"]
+        XCTAssertTrue(monitorEntry.waitForExistence(timeout: 15))
+        monitorEntry.tap()
 
         XCTAssertTrue(
             app.staticTexts["مراقبة حالة الجهاز"]
@@ -184,16 +216,18 @@ final class ALMASIUITests: XCTestCase {
             )
         }
 
-        XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
-        settingsTab.tap()
+        let closeMonitor = app.buttons["settings_destination_close"]
+        XCTAssertTrue(closeMonitor.waitForExistence(timeout: 15))
+        closeMonitor.tap()
 
         let english = app.segmentedControls.buttons["English"]
 
         XCTAssertTrue(english.waitForExistence(timeout: 15))
         english.tap()
 
-        XCTAssertTrue(monitorTab.waitForExistence(timeout: 15))
-        monitorTab.tap()
+        let englishMonitorEntry = app.buttons["settings_section_monitor"]
+        XCTAssertTrue(englishMonitorEntry.waitForExistence(timeout: 15))
+        englishMonitorEntry.tap()
 
         XCTAssertTrue(
             app.staticTexts["Device Status Monitor"]
@@ -202,14 +236,14 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testDiagnosticsTabLoads() {
-        let diagnosticsTab = app.buttons["tab_4"]
+        continueToApp()
+        let settingsTab = app.buttons["tab_1"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
+        settingsTab.tap()
 
-        XCTAssertTrue(
-            diagnosticsTab.waitForExistence(timeout: 15),
-            "Diagnostics tab was not found"
-        )
-
-        diagnosticsTab.tap()
+        let diagnosticsEntry = app.buttons["settings_section_diagnostics"]
+        XCTAssertTrue(diagnosticsEntry.waitForExistence(timeout: 15))
+        diagnosticsEntry.tap()
 
         let englishTitle = app.staticTexts["SYSTEM DIAGNOSTICS"]
         let arabicTitle = app.staticTexts["تشخيص النظام"]
@@ -223,4 +257,32 @@ final class ALMASIUITests: XCTestCase {
             "Diagnostics title was not found in either language"
         )
     }
+
+    func testStoreTabLoads() {
+        continueToApp()
+        let storeTab = app.buttons["tab_2"]
+
+        XCTAssertTrue(
+            storeTab.waitForExistence(timeout: 15),
+            "Store tab was not found"
+        )
+
+        storeTab.tap()
+
+        XCTAssertTrue(
+            app.staticTexts["store_home_title"].waitForExistence(timeout: 15),
+            "Store home title was not found"
+        )
+
+        XCTAssertTrue(
+            app.textFields["store_search_field"].exists,
+            "Store search field was not found"
+        )
+
+        XCTAssertTrue(
+            app.buttons["store_category_games"].exists,
+            "Store game category was not found"
+        )
+    }
+
 }

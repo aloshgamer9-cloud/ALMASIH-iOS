@@ -3,6 +3,24 @@ name: ALMASIH iOS Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/live-monitor-history
+      - feature/almasih-store-home
+      - feature/settings-central-hub
+    paths:
+      - 'App/**'
+      - 'Tests/**'
+      - 'project.yml'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'App/**'
+      - 'Tests/**'
+      - 'project.yml'
+      - '.github/workflows/ios.yml'
 
 permissions:
   contents: write
@@ -134,6 +152,7 @@ jobs:
           retention-days: 7
 
   publish-release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     name: Publish Download Release
     needs: [build-simulator, build-unsigned-ipa]
     runs-on: ubuntu-latest

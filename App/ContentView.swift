@@ -17,18 +17,12 @@ struct ContentView: View {
     private var tabs: [(String, String)] {
         isArabic ? [
             ("الرئيسية", "house"),
-            ("الوحدات", "square.grid.2x2"),
-            ("المراقبة", "waveform.path"),
-            ("الأدوات", "wrench.and.screwdriver"),
-            ("التشخيص", "stethoscope"),
-            ("الإعدادات", "gearshape")
+            ("الإعدادات", "gearshape"),
+            ("المتجر", "bag")
         ] : [
             ("Home", "house"),
-            ("Modules", "square.grid.2x2"),
-            ("Monitor", "waveform.path"),
-            ("Tools", "wrench.and.screwdriver"),
-            ("Diagnostics", "stethoscope"),
-            ("Settings", "gearshape")
+            ("Settings", "gearshape"),
+            ("Store", "bag")
         ]
     }
 
@@ -44,18 +38,9 @@ struct ContentView: View {
                     case 0:
                         homeContent
                     case 1:
-                        ModulesView()
+                        SettingsView(isNetworkConnected: isNetworkConnected)
                     case 2:
-                        MonitorView()
-                    case 3:
-                        ToolsView()
-                    case 4:
-                        SystemDiagnosticsView(
-                            isNetworkConnected: isNetworkConnected,
-                            isArabic: isArabic
-                        )
-                    case 5:
-                        SettingsView()
+                        StoreHomeView()
                     default:
                         homeContent
                     }
