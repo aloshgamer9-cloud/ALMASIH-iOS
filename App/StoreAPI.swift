@@ -90,7 +90,7 @@ final class ALMASIHStoreService: ObservableObject {
         }
         var request = URLRequest(url: baseURL.appendingPathComponent("store/auth/owner"))
         request.httpMethod = "POST"
-        request.setValue("Bearer \\(key)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw serverError(data, response)
