@@ -87,7 +87,7 @@ struct StoreHomeView: View {
         Button { selectedCategory = id } label: {
             Text(title).font(.system(size: 11, weight: .bold)).foregroundStyle(selectedCategory == id ? .black : .white)
                 .padding(.horizontal, 15).padding(.vertical, 10).background(selectedCategory == id ? accent : Color.white.opacity(0.07)).clipShape(RoundedRectangle(cornerRadius: 11))
-        }.buttonStyle(.plain).accessibilityIdentifier("store_category_\\(id)")
+        }.buttonStyle(.plain).accessibilityIdentifier("store_category_\(id)")
     }
 }
 
