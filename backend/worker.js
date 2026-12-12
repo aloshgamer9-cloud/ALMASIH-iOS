@@ -24,12 +24,23 @@ async function hash(value) {
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
 }
 
-function adminAuthorized(request, env) {
+function bearerToken(request) {
   const supplied = request.headers.get("Authorization") || "";
-  return Boolean(env.STORE_ADMIN_TOKEN) && supplied === `Bearer ${env.STORE_ADMIN_TOKEN}`;
+  return supplied.startsWith("Bearer ") ? supplied.slice(7).trim() : "";
+}
+function ownerAuthorized(request, env) {
+  const supplied = bearerToken(request);
+  return Boolean(env.STORE_OWNER_TOKEN && env.STORE_OWNER_TOKEN.length >= 32) &&
+    supplied.length >= 32 && supplied === env.STORE_OWNER_TOKEN;
+}
+function adminAuthorized(request, env) {
+  const supplied = bearerToken(request);
+  const adminOK = Boolean(env.STORE_ADMIN_TOKEN) && supplied === env.STORE_ADMIN_TOKEN;
+  return adminOK || ownerAuthorized(request, env);
 }
 
 async function memberFromRequest(request, env) {
+  if (ownerAuthorized(request, env)) return { id: "owner", expires_at: 253402300799999 };
   const supplied = request.headers.get("Authorization") || "";
   if (!supplied.startsWith("Bearer ")) return null;
   const token = supplied.slice(7).trim();
@@ -181,6 +192,10 @@ export default {
         return json({ status: "success", receivedBytes });
       }
 
+      if (request.method === "POST" && url.pathname === "/store/auth/owner") {
+        if (!ownerAuthorized(request, env)) return json({ error: "Invalid owner key." }, 401);
+        return json({ success: true, role: "owner" });
+      }
       if (request.method === "POST" && url.pathname === "/store/auth/redeem") return await handleRedeem(request, env);
       if (request.method === "POST" && url.pathname === "/store/admin/invites") return await handleCreateInvites(request, env);
       if (request.method === "POST" && url.pathname === "/store/admin/apps") return await handleUploadApp(request, env, url.origin);
