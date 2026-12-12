@@ -32,7 +32,7 @@ For an existing dashboard-managed Worker, add the D1/KV/R2 bindings and secret t
 ## Routes
 - POST /store/auth/redeem — JSON { "code": "ALM-..." }; consumes a single-use invite and returns a 30-day member token.
 - GET /store/apps — member bearer token required.
-- GET /store/file/{id}/icon and /ipa — member bearer token required.
+- GET /store/file/{id}/icon — public icon asset; GET /store/file/{id}/ipa — active member bearer token required.
 - POST /store/admin/invites — admin bearer token, JSON { "count": 1..50 }; returns codes once.
 - GET /store/admin/members — admin bearer token; lists recent memberships for the developer panel.
 - POST /store/admin/apps — admin bearer token, multipart IPA and icon upload.
