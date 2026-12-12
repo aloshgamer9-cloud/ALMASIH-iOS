@@ -3,5 +3,10 @@ name = "almasih-ios"
 main = "src/index.js"
 compatibility_date = "2026-11-20"
 
+[[d1_databases]]
+binding = "DB"
+database_name = "almasih-db"
+database_id = "3521ac85-59fc-4cac-861d-5c43869d8f5e"
+
 [observability]
 enabled = true
