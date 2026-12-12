@@ -11,7 +11,7 @@ struct StoreHomeView: View {
     private var isArabic: Bool { appLanguage == "ar" }
     private var visibleApps: [StoreApp] {
         store.apps.filter { app in
-            let categoryMatch = selectedCategory == "all" || app.category == selectedCategory
+            let categoryMatch = selectedCategory == "all" || (selectedCategory == "games" ? app.category == "game" : app.category == selectedCategory)
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             return categoryMatch && (query.isEmpty || app.name.localizedCaseInsensitiveContains(query) || app.description.localizedCaseInsensitiveContains(query))
         }
@@ -26,7 +26,7 @@ struct StoreHomeView: View {
                             .frame(width: 50, height: 50).background(accent.opacity(0.13)).clipShape(RoundedRectangle(cornerRadius: 14))
                         VStack(alignment: .leading, spacing: 4) {
                             Text("ALMASIH STORE").font(.system(size: 15, weight: .heavy)).tracking(1.4).foregroundStyle(accent)
-                            Text(isArabic ? "متجر تطبيقات المطور" : "Developer App Store").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                            Text(isArabic ? "متجر تطبيقات المطور" : "Developer App Store").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white).accessibilityIdentifier("store_home_title")
                         }
                         Spacer()
                         Button { showAdmin = true } label: {
@@ -36,12 +36,12 @@ struct StoreHomeView: View {
                     }
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass").foregroundStyle(accent)
-                        TextField(isArabic ? "ابحث عن تطبيق أو لعبة..." : "Search apps or games...", text: $searchText).foregroundStyle(.white).tint(accent).autocorrectionDisabled()
+                        TextField(isArabic ? "ابحث عن تطبيق أو لعبة..." : "Search apps or games...", text: $searchText).foregroundStyle(.white).tint(accent).autocorrectionDisabled().accessibilityIdentifier("store_search_field")
                     }.padding(14).background(Color.white.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 14))
                     HStack(spacing: 9) {
                         categoryButton("all", isArabic ? "الكل" : "All")
                         categoryButton("app", isArabic ? "تطبيقات" : "Apps")
-                        categoryButton("game", isArabic ? "ألعاب" : "Games")
+                        categoryButton("games", isArabic ? "ألعاب" : "Games")
                     }
                     HStack {
                         Text(isArabic ? "التطبيقات المنشورة" : "PUBLISHED APPS").font(.system(size: 12, weight: .heavy)).tracking(1).foregroundStyle(.white)
@@ -87,7 +87,7 @@ struct StoreHomeView: View {
         Button { selectedCategory = id } label: {
             Text(title).font(.system(size: 11, weight: .bold)).foregroundStyle(selectedCategory == id ? .black : .white)
                 .padding(.horizontal, 15).padding(.vertical, 10).background(selectedCategory == id ? accent : Color.white.opacity(0.07)).clipShape(RoundedRectangle(cornerRadius: 11))
-        }.buttonStyle(.plain)
+        }.buttonStyle(.plain).accessibilityIdentifier("store_category_\\(id)")
     }
 }
 
