@@ -33,7 +33,7 @@ private struct DeveloperWelcomeView: View {
 
     private let instagramURL = URL(string: "https://www.instagram.com/0de.z?bqrl=enJoaDE5ajUzanV4&utm_source=qr")!
     private let telegramURL = URL(string: "https://t.me/zye0p")!
-    private let whatsappURL = URL(string: "https://wa.me/qr/5AQDPSPOKSV2K1?s=p")!
+    private let whatsappURL = URL(string: "https://wa.me/_0de?s=p")!
 
     var body: some View {
         ZStack {
