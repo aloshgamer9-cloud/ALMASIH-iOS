@@ -68,6 +68,7 @@ export default {
       const item = {
         id, name, description, category, version,
         iconURL: `${base}/store/file/${id}/icon`,
+        ipaKey,
         downloadURL: `${base}/store/file/${id}/ipa`,
         published: true,
         publishedAt: Date.now()
