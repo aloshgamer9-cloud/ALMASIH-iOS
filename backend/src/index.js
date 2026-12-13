@@ -256,9 +256,9 @@ $("apps").onclick=async e=>{const id=e.target?.dataset?.delete;if(!id)return;if(
         if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".ipa") || file.size < 1) {
           return json({ error: "Choose a valid IPA file." }, 400);
         }
-        const maxUploadBytes = 75 * 1024 * 1024;
+        const maxUploadBytes = 40 * 1024 * 1024;
         if (file.size > maxUploadBytes) {
-          return json({ error: "IPA files must be 75 MB or smaller." }, 413);
+          return json({ error: "IPA files must be 40 MB or smaller." }, 413);
         }
 
         const repository = "aloshgamer9-cloud/ALMASIH-iOS";
@@ -277,7 +277,7 @@ $("apps").onclick=async e=>{const id=e.target?.dataset?.delete;if(!id)return;if(
               tag_name: tag,
               name: "ALMASIH Store Upload " + tag,
               body: "Application package uploaded through the ALMASIH Store owner panel.",
-              draft: false,
+              draft: true,
               prerelease: false
             })
           });
@@ -299,6 +299,18 @@ $("apps").onclick=async e=>{const id=e.target?.dataset?.delete;if(!id)return;if(
           const asset = await uploadResponse.json();
           if (!uploadResponse.ok || !asset.browser_download_url) {
             return json({ error: "GitHub could not store the IPA file." }, 502);
+          }
+
+          const publishResponse = await fetch(
+            "https://api.github.com/repos/" + repository + "/releases/" + release.id,
+            {
+              method: "PATCH",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify({ draft: false })
+            }
+          );
+          if (!publishResponse.ok) {
+            return json({ error: "The IPA was uploaded but its release could not be published." }, 502);
           }
 
           return json({
