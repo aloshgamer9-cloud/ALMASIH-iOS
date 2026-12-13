@@ -94,7 +94,7 @@ struct ContentView: View {
                 .tracking(2)
                 .foregroundStyle(.gray)
 
-                Text("VERSION 1.2.0 • BUILD 45")
+                Text("VERSION 1.2.1 • BUILD 46")
                     .font(.system(
                         size: 8,
                         weight: .bold,
@@ -102,7 +102,7 @@ struct ContentView: View {
                     ))
                     .tracking(1.2)
                     .foregroundStyle(gold)
-                    .accessibilityIdentifier("build_44_marker")
+                    .accessibilityIdentifier("build_46_marker")
             }
 
             Spacer()

@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: almasih-ios-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   test-ui:
     name: UI Tests
@@ -54,7 +58,7 @@ jobs:
           name: ALMASIH-UI-Test-Results
           path: TestResults.xcresult
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14
 
   build-simulator:
     name: Build Simulator
@@ -138,7 +142,7 @@ jobs:
 
   publish-release:
     name: Publish Download Release
-    needs: [build-simulator, build-unsigned-ipa]
+    needs: [build-unsigned-ipa]
     runs-on: ubuntu-latest
 
     steps:
@@ -151,10 +155,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.0-build45-${{ github.run_number }}
-          name: ALMASIH v1.2.0 (Build 45)
+          tag_name: v1.2.1-build46-${{ github.run_number }}
+          name: ALMASIH v1.2.1 (Build 46)
           body: |
-            ALMASIH iOS — Build 45
+            ALMASIH iOS — Build 46
 
             This release contains the unsigned IPA package.
             The IPA must be signed with a valid iOS signing certificate before installation.
