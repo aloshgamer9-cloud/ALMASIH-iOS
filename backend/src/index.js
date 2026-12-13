@@ -80,7 +80,7 @@ export default {
     }
 
     if (request.method === "GET" && path === "/health") {
-      return json({ status: "online", service: "ALMASIH Backend", version: "1.2.0" });
+      return json({ status: "online", service: "ALMASIH Backend", version: "1.2.1" });
     }
 
     if (request.method === "GET" && path === "/speed/download") {
