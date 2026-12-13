@@ -1,5 +1,6 @@
 import SwiftUI
 import Foundation
+import UniformTypeIdentifiers
 
 private struct OwnerApp: Identifiable, Decodable {
     let id: String
@@ -50,6 +51,18 @@ private struct CreatedInvite: Decodable {
     }
 }
 
+private struct UploadIPAResponse: Decodable {
+    let ipaURL: String
+    let fileName: String
+    let size: Int
+
+    enum CodingKeys: String, CodingKey {
+        case ipaURL = "ipa_url"
+        case fileName = "file_name"
+        case size
+    }
+}
+
 private struct OwnerAPIError: Decodable {
     let error: String?
 }
@@ -73,6 +86,8 @@ struct StoreView: View {
     @State private var appDescription = ""
     @State private var iconURL = ""
     @State private var ipaURL = ""
+    @State private var selectedIPAURL: URL?
+    @State private var showingIPAImporter = false
     @State private var durationDays = "30"
     @State private var newInviteCode = ""
     @State private var statusMessage = ""
@@ -114,6 +129,21 @@ struct StoreView: View {
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
         .preferredColorScheme(.dark)
+        .fileImporter(
+            isPresented: $showingIPAImporter,
+            allowedContentTypes: [UTType(filenameExtension: "ipa") ?? .data],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                selectedIPAURL = urls.first
+                errorMessage = ""
+            case .failure(let error):
+                errorMessage = isArabic
+                    ? "تعذر اختيار الملف: \(error.localizedDescription)"
+                    : "Could not select file: \(error.localizedDescription)"
+            }
+        }
         .task {
             if !isLoggedIn && !showOwnerLogin {
                 await loadPublicCatalog()
@@ -509,12 +539,34 @@ struct StoreView: View {
             inputField(isArabic ? "الإصدار" : "Version", text: $appVersion, id: "store_app_version")
             inputField(isArabic ? "وصف التطبيق" : "Description", text: $appDescription, id: "store_app_description")
             inputField(isArabic ? "رابط الأيقونة HTTPS (اختياري)" : "Icon HTTPS URL (optional)", text: $iconURL, id: "store_app_icon_url")
-            inputField(isArabic ? "رابط ملف IPA المباشر HTTPS" : "Direct IPA HTTPS URL", text: $ipaURL, id: "store_app_ipa_url")
+
+            Button {
+                showingIPAImporter = true
+            } label: {
+                actionLabel(
+                    isArabic ? "اختيار ملف IPA من الآيفون" : "CHOOSE IPA FROM IPHONE",
+                    icon: "doc.badge.plus"
+                )
+            }
+            .disabled(isBusy)
+            .accessibilityIdentifier("store_choose_ipa")
+
+            if let selectedIPAURL {
+                Label(selectedIPAURL.lastPathComponent, systemImage: "doc.fill")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(accent)
+                    .lineLimit(2)
+            }
+
+            Text(isArabic ? "أو أدخل رابط IPA مباشر إذا كان الملف مستضافاً مسبقاً:" : "Or provide a direct IPA link if it is already hosted:")
+                .font(.system(size: 10))
+                .foregroundStyle(.gray)
+            inputField(isArabic ? "رابط IPA HTTPS (اختياري عند اختيار ملف)" : "IPA HTTPS URL (optional when a file is selected)", text: $ipaURL, id: "store_app_ipa_url")
 
             Text(
                 isArabic
-                ? "أدخل رابط HTTPS مباشر لملف IPA؛ الخادم الحالي يحفظ الرابط ولا يرفع ملفاً من الهاتف."
-                : "Enter a direct HTTPS link to the IPA. The current server stores the link; it does not upload a file from the phone."
+                ? "الرفع المباشر يستخدم مساحة GitHub Releases المجانية. الحد الأقصى للملف 75 ميغابايت ويتطلب إعداد GITHUB_TOKEN مرة واحدة في الخادم."
+                : "Direct upload uses free GitHub Releases storage. Files are limited to 75 MB and require one-time GITHUB_TOKEN setup on the server."
             )
             .font(.system(size: 10))
             .foregroundStyle(.gray)
@@ -872,12 +924,23 @@ struct StoreView: View {
     @MainActor
     private func addApp() async {
         guard !appName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              !appVersion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              let ipa = URL(string: ipaURL), ipa.scheme?.lowercased() == "https", ipa.host != nil else {
+              !appVersion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             errorMessage = isArabic
-                ? "أدخل الاسم والإصدار ورابط IPA صحيح يبدأ بـ HTTPS."
-                : "Enter the app name, version, and a valid HTTPS IPA URL."
+                ? "أدخل اسم التطبيق والإصدار."
+                : "Enter the app name and version."
             return
+        }
+
+        let externalIPA = ipaURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        if selectedIPAURL == nil {
+            guard let ipa = URL(string: externalIPA),
+                  ipa.scheme?.lowercased() == "https",
+                  ipa.host != nil else {
+                errorMessage = isArabic
+                    ? "اختر ملف IPA أو أدخل رابط HTTPS صحيح."
+                    : "Choose an IPA file or enter a valid HTTPS URL."
+                return
+            }
         }
 
         isBusy = true
@@ -886,12 +949,20 @@ struct StoreView: View {
         defer { isBusy = false }
 
         do {
+            let publishedIPAURL: String
+            if selectedIPAURL != nil {
+                statusMessage = isArabic ? "جارٍ رفع ملف IPA..." : "Uploading IPA..."
+                publishedIPAURL = try await uploadSelectedIPA()
+            } else {
+                publishedIPAURL = externalIPA
+            }
+
             let body: [String: Any] = [
                 "name": appName.trimmingCharacters(in: .whitespacesAndNewlines),
                 "version": appVersion.trimmingCharacters(in: .whitespacesAndNewlines),
                 "description": appDescription,
                 "icon_url": iconURL,
-                "ipa_url": ipaURL.trimmingCharacters(in: .whitespacesAndNewlines)
+                "ipa_url": publishedIPAURL
             ]
             _ = try await send(path: "/owner/apps", method: "POST", body: body)
             appName = ""
@@ -899,13 +970,71 @@ struct StoreView: View {
             appDescription = ""
             iconURL = ""
             ipaURL = ""
-            statusMessage = isArabic ? "تم نشر التطبيق في المتجر." : "App published to the store."
+            selectedIPAURL = nil
+            statusMessage = isArabic ? "تم رفع ونشر التطبيق في المتجر." : "App uploaded and published to the store."
             await loadApps()
+            await loadPublicCatalog()
         } catch {
             errorMessage = isArabic
                 ? "تعذرت إضافة التطبيق: \(error.localizedDescription)"
                 : "Could not add app: \(error.localizedDescription)"
         }
+    }
+
+    private func uploadSelectedIPA() async throws -> String {
+        guard let fileURL = selectedIPAURL else {
+            throw URLError(.fileDoesNotExist)
+        }
+
+        let hasAccess = fileURL.startAccessingSecurityScopedResource()
+        defer {
+            if hasAccess {
+                fileURL.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let fileData = try Data(contentsOf: fileURL)
+        let maxBytes = 75 * 1024 * 1024
+        guard !fileData.isEmpty, fileData.count <= maxBytes else {
+            throw NSError(
+                domain: "ALMASIHStore",
+                code: 413,
+                userInfo: [NSLocalizedDescriptionKey: isArabic
+                    ? "حجم ملف IPA يجب ألا يتجاوز 75 ميغابايت."
+                    : "The IPA file must be 75 MB or smaller."]
+            )
+        }
+
+        let boundary = "ALMASIH-\(UUID().uuidString)"
+        var body = Data()
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(fileURL.lastPathComponent)\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: application/octet-stream\r\n\r\n".data(using: .utf8)!)
+        body.append(fileData)
+        body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
+
+        guard let url = URL(string: baseURL + "/owner/upload-ipa") else {
+            throw URLError(.badURL)
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 180
+        request.setValue("Bearer \(ownerToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+
+        let (data, response) = try await URLSession.shared.upload(for: request, from: body)
+        guard let http = response as? HTTPURLResponse else {
+            throw URLError(.badServerResponse)
+        }
+        guard (200...299).contains(http.statusCode) else {
+            let apiError = try? JSONDecoder().decode(OwnerAPIError.self, from: data)
+            throw NSError(
+                domain: "ALMASIHStore",
+                code: http.statusCode,
+                userInfo: [NSLocalizedDescriptionKey: apiError?.error ?? "HTTP \(http.statusCode)"]
+            )
+        }
+        return try JSONDecoder().decode(UploadIPAResponse.self, from: data).ipaURL
     }
 
     @MainActor
