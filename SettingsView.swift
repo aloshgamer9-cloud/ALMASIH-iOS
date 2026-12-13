@@ -3,7 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage("appLanguage") private var appLanguage = "ar"
 
-    private let accent = Color(red: 0.12, green: 0.88, blue: 0.42)
+    private let accent = Color(red: 0.78, green: 0.62, blue: 0.30)
 
     private var isArabic: Bool {
         appLanguage == "ar"
