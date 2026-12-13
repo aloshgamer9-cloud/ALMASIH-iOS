@@ -10,8 +10,10 @@ on:
 permissions:
   contents: write
 
+# Give every workflow run its own concurrency group.
+# This prevents an older queued run from blocking a newer build.
 concurrency:
-  group: almasih-ios-${{ github.ref }}
+  group: almasih-ios-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
