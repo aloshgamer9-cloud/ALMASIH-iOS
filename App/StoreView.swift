@@ -258,16 +258,16 @@ struct StoreView: View {
 
     private func categoryFor(_ app: OwnerApp) -> String {
         let text = (app.name + " " + (app.description ?? "")).lowercased()
-        if ["telegram", "whatsapp", "instagram", "facebook", "messenger", "تواصل", "مراسلة", "دردشة"].contains(where: { text.contains($0) }) {
+        if ["telegram", "whatsapp", "instagram", "facebook", "messenger", "snapchat", "discord", "signal", "تواصل", "مراسلة", "دردشة"].contains(where: { text.contains($0) }) {
             return "social"
         }
-        if ["game", "gaming", "لعبة", "العاب", "ألعاب"].contains(where: text.contains) {
+        if ["game", "gaming", "لعبة", "العاب", "ألعاب", "لعب"].contains(where: { text.contains($0) }) {
             return "games"
         }
-        if ["movie", "music", "video", "stream", "ترفيه", "أفلام", "موسيقى", "مشاهدة"].contains(where: text.contains) {
+        if ["movie", "music", "video", "stream", "ترفيه", "أفلام", "موسيقى", "مشاهدة", "netflix", "youtube", "spotify", "فيديو"].contains(where: text.contains) {
             return "entertainment"
         }
-        if ["tool", "utility", "vpn", "browser", "أداة", "أدوات", "متصفح"].contains(where: text.contains) {
+        if ["tool", "utility", "vpn", "browser", "أداة", "أدوات", "متصفح", "cleaner", "file manager", "ملفات", "تنظيف"].contains(where: text.contains) {
             return "tools"
         }
         return "other"
