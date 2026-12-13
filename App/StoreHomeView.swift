@@ -113,8 +113,8 @@ struct StoreHomeView: View {
                 matchesCategory = item.category == "apps"
             case "games":
                 matchesCategory = item.category == "games"
-            case "tools":
-                matchesCategory = item.category == "tools"
+            case "tools", "social", "entertainment", "education", "productivity", "books":
+                matchesCategory = item.category == selectedCategory
             case "favorites":
                 matchesCategory = favorites.contains(item.id)
             default:
