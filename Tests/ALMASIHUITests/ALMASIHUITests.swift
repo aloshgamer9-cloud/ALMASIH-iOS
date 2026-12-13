@@ -13,7 +13,7 @@ final class ALMASIUITests: XCTestCase {
     }
 
     func testAllMainTabsAreReachable() {
-        for index in 0...5 {
+        for index in 0...6 {
             let tab = app.buttons["tab_\(index)"]
 
             XCTAssertTrue(
@@ -223,4 +223,24 @@ final class ALMASIUITests: XCTestCase {
             "Diagnostics title was not found in either language"
         )
     }
+    func testStoreTabLoads() {
+        let storeTab = app.buttons["tab_6"]
+
+        XCTAssertTrue(
+            storeTab.waitForExistence(timeout: 15),
+            "Store tab was not found"
+        )
+
+        storeTab.tap()
+
+        let englishTitle = app.staticTexts["OFFICIAL STORE"]
+        let arabicTitle = app.staticTexts["المتجر الرسمي"]
+
+        XCTAssertTrue(
+            englishTitle.waitForExistence(timeout: 3) ||
+            arabicTitle.waitForExistence(timeout: 15),
+            "Store title was not found"
+        )
+    }
+
 }
