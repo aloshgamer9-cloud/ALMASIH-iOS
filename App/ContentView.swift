@@ -72,11 +72,11 @@ struct ContentView: View {
 
             if showDeveloperIntro {
                 developerIntro
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 10)
                     .transition(.opacity)
                     .zIndex(10)
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 10)
         }
         .environment(
             \.layoutDirection,
