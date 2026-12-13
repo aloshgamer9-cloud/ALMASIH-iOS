@@ -172,8 +172,8 @@ struct AppCenterView: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0.035, green: 0.20, blue: 0.10),
-                            Color(red: 0.025, green: 0.09, blue: 0.05),
+                            Color(red: 0.24, green: 0.17, blue: 0.07),
+                            Color(red: 0.12, green: 0.09, blue: 0.045),
                             Color(red: 0.055, green: 0.055, blue: 0.06)
                         ],
                         startPoint: .topLeading,
