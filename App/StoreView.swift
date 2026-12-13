@@ -565,8 +565,8 @@ struct StoreView: View {
 
             Text(
                 isArabic
-                ? "الرفع المباشر يستخدم مساحة GitHub Releases المجانية. الحد الأقصى للملف 75 ميغابايت ويتطلب إعداد GITHUB_TOKEN مرة واحدة في الخادم."
-                : "Direct upload uses free GitHub Releases storage. Files are limited to 75 MB and require one-time GITHUB_TOKEN setup on the server."
+                ? "الرفع المباشر يستخدم مساحة GitHub Releases المجانية. الحد الأقصى للملف 40 ميغابايت ويتطلب إعداد GITHUB_TOKEN مرة واحدة في الخادم."
+                : "Direct upload uses free GitHub Releases storage. Files are limited to 40 MB and require one-time GITHUB_TOKEN setup on the server."
             )
             .font(.system(size: 10))
             .foregroundStyle(.gray)
@@ -994,14 +994,14 @@ struct StoreView: View {
         }
 
         let fileData = try Data(contentsOf: fileURL)
-        let maxBytes = 75 * 1024 * 1024
+        let maxBytes = 40 * 1024 * 1024
         guard !fileData.isEmpty, fileData.count <= maxBytes else {
             throw NSError(
                 domain: "ALMASIHStore",
                 code: 413,
                 userInfo: [NSLocalizedDescriptionKey: isArabic
-                    ? "حجم ملف IPA يجب ألا يتجاوز 75 ميغابايت."
-                    : "The IPA file must be 75 MB or smaller."]
+                    ? "حجم ملف IPA يجب ألا يتجاوز 40 ميغابايت."
+                    : "The IPA file must be 40 MB or smaller."]
             )
         }
 
