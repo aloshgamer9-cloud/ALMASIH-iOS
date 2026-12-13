@@ -258,7 +258,7 @@ struct StoreView: View {
 
     private func categoryFor(_ app: OwnerApp) -> String {
         let text = (app.name + " " + (app.description ?? "")).lowercased()
-        if ["telegram", "whatsapp", "instagram", "facebook", "messenger", "تواصل", "مراسلة", "دردشة"].contains(where: text.contains) {
+        if ["telegram", "whatsapp", "instagram", "facebook", "messenger", "تواصل", "مراسلة", "دردشة"].contains(where: { text.contains($0) }) {
             return "social"
         }
         if ["game", "gaming", "لعبة", "العاب", "ألعاب"].contains(where: text.contains) {
@@ -407,11 +407,11 @@ struct StoreView: View {
                     .tracking(2)
                     .foregroundStyle(accent)
 
-                Text(isArabic ? "المتجر الخاص" : "PRIVATE STORE")
+                Text(isArabic ? "متجر التطبيقات" : "APPLICATION MARKETPLACE")
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(.white)
 
-                Text(isArabic ? "إدارة التطبيقات والاشتراكات" : "APP AND SUBSCRIPTION MANAGEMENT")
+                Text(isArabic ? "تطبيقاتك المفضلة في مكان واحد" : "YOUR APPS IN ONE PLACE")
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(.gray)
             }
