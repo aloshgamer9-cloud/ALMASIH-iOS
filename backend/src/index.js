@@ -182,13 +182,14 @@ export default {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101810"><title>ALMASIH | لوحة المالك</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b100d;color:#edf5ed;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:20px}
-main{max-width:760px;margin:auto}.brand{color:#b9d69b;letter-spacing:2px;font-weight:800}.panel{background:#141d17;border:1px solid #314637;border-radius:16px;padding:18px;margin:14px 0}
-h1{font-size:25px;margin:8px 0}h2{font-size:18px;margin:0 0 14px;color:#c9e5b0}
-input,textarea,button{font:inherit;width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #405747;background:#0c140f;color:#fff}
-button{background:#a9cf85;color:#101810;border:0;font-weight:800;cursor:pointer}button.secondary{background:#29392e;color:#e9f5e7}button.danger{background:#643a35;color:#fff}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:#aab9ad;font-size:13px}.item{padding:12px;border:1px solid #344638;border-radius:10px;margin:8px 0;overflow-wrap:anywhere}.hidden{display:none}.status{white-space:pre-wrap;color:#c9e5b0;margin:10px 0}
-@media(max-width:520px){.grid{grid-template-columns:1fr}body{padding:12px}}
+*{box-sizing:border-box}body{margin:0;background:#090909;color:#f4efe5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:20px}
+main{max-width:760px;margin:auto}.brand{color:#c9a45b;letter-spacing:2px;font-weight:900}.panel{background:linear-gradient(145deg,#171411,#0e0d0b);border:1px solid #594522;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 8px 24px #0006}
+h1{font-size:25px;margin:8px 0;color:#f6edda}h2{font-size:18px;margin:0 0 14px;color:#d7b56d}
+input,textarea,button{font:inherit;width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #5a4828;background:#0a0908;color:#fff}
+button{background:linear-gradient(135deg,#d8b66c,#987033);color:#100d08;border:0;font-weight:900;cursor:pointer}button.secondary{background:#302719;color:#ead7ad;border:1px solid #6b542e}button.danger{background:#643a35;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:#b9b0a0;font-size:13px}.item{padding:12px;border:1px solid #514126;border-radius:10px;margin:8px 0;overflow-wrap:anywhere;background:#0d0c0a}.hidden{display:none}.status{white-space:pre-wrap;color:#d7b56d;margin:10px 0}
+.developer{margin:18px 0 8px;padding:18px;text-align:center;background:#11100e;border:1px solid #66502b;border-radius:16px}.developer small{display:block;color:#c9a45b;letter-spacing:2px;font-weight:800}.developer strong{display:block;margin:7px 0;color:#f5ead3;font-size:17px}.socials{display:flex;gap:10px;margin-top:14px}.socials a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 5px;border:1px solid #66502b;border-radius:11px;color:#d7b56d;text-decoration:none;font-size:12px;font-weight:800}.socials svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:520px){.grid{grid-template-columns:1fr}body{padding:12px}.socials{gap:7px}}
 </style></head>
 <body><main><div class="brand">✝ ALMASIH SYSTEM</div><h1>لوحة إدارة المالك</h1>
 <p class="muted">أدخل مفتاح المالك. لن يتم حفظه في التخزين الدائم.</p>
@@ -198,7 +199,12 @@ button{background:#a9cf85;color:#101810;border:0;font-weight:800;cursor:pointer}
 <section class="panel"><h2>إضافة تطبيق إلى المتجر</h2><input id="appName" placeholder="اسم التطبيق"><input id="appVersion" placeholder="الإصدار"><textarea id="appDescription" placeholder="وصف التطبيق"></textarea><input id="iconUrl" type="url" placeholder="رابط الأيقونة HTTPS (اختياري)"><input id="ipaUrl" type="url" placeholder="رابط ملف IPA HTTPS"><button id="addApp">إضافة التطبيق</button></section>
 <section class="panel"><h2>التطبيقات المنشورة</h2><button id="refreshApps" class="secondary">تحديث القائمة</button><div id="apps"></div></section>
 <section class="panel"><h2>الاشتراكات</h2><button id="refreshSubs" class="secondary">تحديث الاشتراكات</button><div id="subs"></div></section>
-</div></main>
+</div><section class="developer"><small>ALMASIH SYSTEM</small><strong>Ali Qassim (Sheen)</strong><span class="muted">تطوير وإشراف المتجر</span><div class="socials">
+<a href="https://t.me/zye0p" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="m21 3-7.2 18-3.5-7.3L3 10.2 21 3Z"/><path d="m10.3 13.7 4.1-4.1"/></svg>Telegram</a>
+<a href="https://www.instagram.com/0de.z?evlk=enJoaDE5ajUzanV4&amp;utm_source=qr" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Instagram</a>
+<a href="https://wa.me/_0de?s=p" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5Z"/><path d="M9 9c.5 2 2 3.5 4 4l1-1 2 1c-.5 2-2 2-3 2-3-1-5-3-6-6 0-1 0-2 2-3l1 2-1 1Z"/></svg>WhatsApp</a>
+</div></section>
+</main>
 <script>
 let ownerToken="";
 const $=id=>document.getElementById(id);
