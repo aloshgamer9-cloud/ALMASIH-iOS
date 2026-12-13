@@ -7,9 +7,9 @@ import Combine
 import Darwin
 
 private let almasihGreen = Color(
-    red: 0.20,
-    green: 0.78,
-    blue: 0.42
+    red: 0.78,
+    green: 0.62,
+    blue: 0.30
 )
 
 private struct ALMASIHTool: Identifiable {
