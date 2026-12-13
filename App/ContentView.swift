@@ -111,7 +111,7 @@ struct ContentView: View {
     }
 
     private var gold: Color {
-        Color(red: 0.12, green: 0.88, blue: 0.42)
+        Color(red: 0.78, green: 0.62, blue: 0.30)
     }
 
     private var networkStatusText: String {
