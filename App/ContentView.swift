@@ -18,10 +18,14 @@ struct ContentView: View {
         isArabic ? [
             ("الرئيسية", "house"),
             ("المتجر", "storefront"),
+            ("المراقبة", "waveform.path.ecg"),
+            ("الأدوات", "wrench.and.screwdriver"),
             ("الإعدادات", "gearshape")
         ] : [
             ("Home", "house"),
             ("Store", "storefront"),
+            ("Monitor", "waveform.path.ecg"),
+            ("Tools", "wrench.and.screwdriver"),
             ("Settings", "gearshape")
         ]
     }
@@ -40,6 +44,10 @@ struct ContentView: View {
                     case 1:
                         StoreView(isArabic: isArabic)
                     case 2:
+                        MonitorView()
+                    case 3:
+                        ToolsView()
+                    case 4:
                         SettingsView()
                     default:
                         homeContent
@@ -190,9 +198,9 @@ struct SystemDiagnosticsView: View {
     @State private var testDate = ""
 
     private let gold = Color(
-        red: 0.12,
-        green: 0.88,
-        blue: 0.42
+        red: 0.78,
+        green: 0.62,
+        blue: 0.30
     )
 
     var body: some View {

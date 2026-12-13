@@ -10,40 +10,50 @@ final class ALMASIUITests: XCTestCase {
         app.launch()
     }
 
-    func testOnlyHomeStoreAndSettingsTabsAreShown() {
-        for index in 0...2 {
+    func testFiveMainTabsAreShown() {
+        for index in 0...4 {
             let tab = app.buttons["tab_\(index)"]
             XCTAssertTrue(
                 tab.waitForExistence(timeout: 15),
                 "Main tab \(index) was not found"
             )
-            tab.tap()
         }
 
-        XCTAssertFalse(app.buttons["tab_3"].exists)
-        XCTAssertFalse(app.buttons["tab_4"].exists)
         XCTAssertFalse(app.buttons["tab_5"].exists)
-        XCTAssertFalse(app.buttons["tab_6"].exists)
     }
 
-    func testPrivateStoreOwnerLoginScreenLoads() {
+    func testPublicStorefrontLoadsWithoutOwnerLogin() {
         let storeTab = app.buttons["tab_1"]
         XCTAssertTrue(storeTab.waitForExistence(timeout: 15))
         storeTab.tap()
 
         XCTAssertTrue(
-            app.buttons["store_owner_login"].waitForExistence(timeout: 15),
-            "Private store owner login button was not found"
+            app.buttons["store_owner_access"].waitForExistence(timeout: 15),
+            "Public store owner access entry was not found"
         )
+    }
 
+    func testOwnerLoginPanelCanBeOpened() {
+        app.buttons["tab_1"].tap()
+        app.buttons["store_owner_access"].tap()
+
+        XCTAssertTrue(
+            app.buttons["store_owner_login"].waitForExistence(timeout: 15),
+            "Owner login action was not found"
+        )
         XCTAssertTrue(app.secureTextFields["store_owner_token"].exists)
     }
 
-    func testSettingsScreenLoads() {
-        let settingsTab = app.buttons["tab_2"]
-        XCTAssertTrue(settingsTab.waitForExistence(timeout: 15))
-        settingsTab.tap()
+    func testMonitorAndToolsTabsLoad() {
+        app.buttons["tab_2"].tap()
+        XCTAssertTrue(app.staticTexts["MONITOR"].waitForExistence(timeout: 10))
 
+        app.buttons["tab_3"].tap()
+        XCTAssertTrue(app.staticTexts["TOOLS"].waitForExistence(timeout: 10))
+    }
+
+    func testSettingsScreenLoads() {
+        app.buttons["tab_4"].tap()
         XCTAssertTrue(
             app.descendants(matching: .any)
                 .matching(identifier: "language_picker").firstMatch
