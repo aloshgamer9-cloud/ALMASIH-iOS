@@ -58,6 +58,12 @@ struct StoreView: View {
     let isArabic: Bool
 
     @State private var ownerToken = ""
+    @State private var showOwnerLogin = false
+    @State private var catalogApps: [OwnerApp] = []
+    @State private var catalogSearch = ""
+    @State private var selectedCategory = "all"
+    @State private var catalogBusy = false
+    @State private var catalogError = ""
     @State private var isLoggedIn = false
     @State private var isBusy = false
     @State private var apps: [OwnerApp] = []
@@ -82,18 +88,308 @@ struct StoreView: View {
 
                 if isLoggedIn {
                     ownerDashboard
-                } else {
+                } else if showOwnerLogin {
                     loginPanel
+                    Button {
+                        showOwnerLogin = false
+                        errorMessage = ""
+                    } label: {
+                        Label(isArabic ? "العودة إلى واجهة المتجر" : "BACK TO STORE", systemImage: "arrow.uturn.backward")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(accent)
+                            .frame(maxWidth: .infinity)
+                            .padding(12)
+                            .background(accent.opacity(0.10))
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    publicStorefront
                 }
 
                 developerFooter
             }
             .padding(16)
         }
-        .background(Color.white.opacity(0.035))
+        .background(Color(red: 0.035, green: 0.03, blue: 0.025))
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
         .preferredColorScheme(.dark)
+        .task {
+            if !isLoggedIn && !showOwnerLogin {
+                await loadPublicCatalog()
+            }
+        }
+    }
+
+    private var publicStorefront: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(isArabic ? "اكتشف تطبيقات ALMASIH" : "DISCOVER ALMASIH APPS")
+                    .font(.system(size: 22, weight: .heavy))
+                    .foregroundStyle(.white)
+                Text(isArabic ? "متجر التطبيقات • إصدارات وروابط التحميل" : "APPLICATION MARKETPLACE • RELEASES & DOWNLOADS")
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1.2)
+                    .foregroundStyle(accent)
+                Text(isArabic ? "تصفح التطبيقات المنشورة واختر التطبيق لعرض تفاصيله." : "Browse published apps and open an app to view its details.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.gray)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                LinearGradient(
+                    colors: [accent.opacity(0.20), Color.black.opacity(0.65)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(accent.opacity(0.35), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+
+            HStack(spacing: 9) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(accent)
+                TextField(isArabic ? "ابحث عن تطبيق..." : "Search apps...", text: $catalogSearch)
+                    .font(.system(size: 12))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                if !catalogSearch.isEmpty {
+                    Button { catalogSearch = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.gray)
+                    }
+                }
+            }
+            .padding(12)
+            .background(Color.white.opacity(0.055))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    categoryChip("all", isArabic ? "الكل" : "ALL")
+                    categoryChip("social", isArabic ? "التواصل" : "SOCIAL")
+                    categoryChip("entertainment", isArabic ? "الترفيه" : "ENTERTAINMENT")
+                    categoryChip("games", isArabic ? "الألعاب" : "GAMES")
+                    categoryChip("tools", isArabic ? "الأدوات" : "TOOLS")
+                    categoryChip("other", isArabic ? "أخرى" : "OTHER")
+                }
+            }
+
+            HStack {
+                Label(isArabic ? "التطبيقات المتاحة" : "AVAILABLE APPS", systemImage: "square.grid.2x2.fill")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(accent)
+                Spacer()
+                Button {
+                    Task { await loadPublicCatalog() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .foregroundStyle(accent)
+                        .padding(8)
+                        .background(accent.opacity(0.10))
+                }
+                .buttonStyle(.plain)
+                .disabled(catalogBusy)
+                .accessibilityIdentifier("store_public_refresh")
+            }
+
+            if catalogBusy && catalogApps.isEmpty {
+                ProgressView(isArabic ? "تحميل المتجر..." : "Loading store...")
+                    .tint(accent)
+                    .frame(maxWidth: .infinity)
+                    .padding(25)
+            } else if !catalogError.isEmpty && catalogApps.isEmpty {
+                VStack(spacing: 9) {
+                    Image(systemName: "wifi.slash").font(.system(size: 24)).foregroundStyle(accent)
+                    Text(catalogError).font(.system(size: 11)).foregroundStyle(.gray).multilineTextAlignment(.center)
+                    Button(isArabic ? "إعادة المحاولة" : "TRY AGAIN") {
+                        Task { await loadPublicCatalog() }
+                    }
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(accent)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(22)
+                .background(Color.white.opacity(0.04))
+            } else if visibleCatalogApps.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "square.stack.3d.up").font(.system(size: 25)).foregroundStyle(accent)
+                    Text(isArabic ? "لا توجد تطبيقات ضمن هذا القسم حالياً." : "No apps in this category yet.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.gray)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(24)
+                .background(Color.white.opacity(0.04))
+            } else {
+                LazyVStack(spacing: 10) {
+                    ForEach(visibleCatalogApps) { app in
+                        publicAppCard(app)
+                    }
+                }
+            }
+
+            Button {
+                showOwnerLogin = true
+            } label: {
+                Label(isArabic ? "دخول إدارة المتجر" : "STORE OWNER ACCESS", systemImage: "lock.shield")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.gray)
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white.opacity(0.10), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("store_owner_access")
+        }
+    }
+
+    private var visibleCatalogApps: [OwnerApp] {
+        catalogApps.filter { app in
+            let query = catalogSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+            let matchesSearch = query.isEmpty ||
+                app.name.localizedCaseInsensitiveContains(query) ||
+                (app.description ?? "").localizedCaseInsensitiveContains(query)
+            let category = categoryFor(app)
+            return matchesSearch && (selectedCategory == "all" || selectedCategory == category)
+        }
+    }
+
+    private func categoryFor(_ app: OwnerApp) -> String {
+        let text = (app.name + " " + (app.description ?? "")).lowercased()
+        if ["telegram", "whatsapp", "instagram", "facebook", "messenger", "تواصل", "مراسلة", "دردشة"].contains(where: text.contains) {
+            return "social"
+        }
+        if ["game", "gaming", "لعبة", "العاب", "ألعاب"].contains(where: text.contains) {
+            return "games"
+        }
+        if ["movie", "music", "video", "stream", "ترفيه", "أفلام", "موسيقى", "مشاهدة"].contains(where: text.contains) {
+            return "entertainment"
+        }
+        if ["tool", "utility", "vpn", "browser", "أداة", "أدوات", "متصفح"].contains(where: text.contains) {
+            return "tools"
+        }
+        return "other"
+    }
+
+    private func categoryChip(_ key: String, _ title: String) -> some View {
+        Button {
+            selectedCategory = key
+        } label: {
+            Text(title)
+                .font(.system(size: 9, weight: .heavy))
+                .foregroundStyle(selectedCategory == key ? .black : accent)
+                .padding(.horizontal, 13)
+                .padding(.vertical, 10)
+                .background(selectedCategory == key ? accent : accent.opacity(0.09))
+                .overlay(Capsule().stroke(accent.opacity(0.35), lineWidth: 1))
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func publicAppCard(_ app: OwnerApp) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 11) {
+                appIcon(app, size: 54)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(app.name)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                    Text((isArabic ? "الإصدار " : "VERSION ") + app.version)
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(accent)
+                    Text(categoryLabel(categoryFor(app)))
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.gray)
+                }
+                Spacer()
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(accent)
+            }
+            if let description = app.description, !description.isEmpty {
+                Text(description)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.gray)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .lineLimit(3)
+            }
+            if let url = URL(string: app.ipaURL), url.scheme == "https" {
+                Link(destination: url) {
+                    Label(isArabic ? "فتح رابط التحميل" : "OPEN DOWNLOAD LINK", systemImage: "arrow.down.circle.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(11)
+                        .background(accent)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                }
+            }
+        }
+        .padding(13)
+        .background(Color.white.opacity(0.045))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(accent.opacity(0.18), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func appIcon(_ app: OwnerApp, size: CGFloat) -> some View {
+        Group {
+            if let icon = app.iconURL, let url = URL(string: icon), url.scheme == "https" {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        Image(systemName: "app.fill").resizable().scaledToFit().padding(13).foregroundStyle(accent)
+                    }
+                }
+            } else {
+                Image(systemName: "app.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(13)
+                    .foregroundStyle(accent)
+                    .background(accent.opacity(0.10))
+            }
+        }
+        .frame(width: size, height: size)
+        .background(Color.black.opacity(0.5))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(accent.opacity(0.25), lineWidth: 1))
+    }
+
+    private func categoryLabel(_ key: String) -> String {
+        switch key {
+        case "social": return isArabic ? "التواصل الاجتماعي" : "SOCIAL"
+        case "entertainment": return isArabic ? "الترفيه" : "ENTERTAINMENT"
+        case "games": return isArabic ? "الألعاب" : "GAMES"
+        case "tools": return isArabic ? "الأدوات" : "TOOLS"
+        default: return isArabic ? "عام" : "GENERAL"
+        }
+    }
+
+    @MainActor
+    private func loadPublicCatalog() async {
+        guard let url = URL(string: baseURL + "/apps") else { return }
+        catalogBusy = true
+        catalogError = ""
+        defer { catalogBusy = false }
+        do {
+            var request = URLRequest(url: url)
+            request.httpMethod = "GET"
+            request.timeoutInterval = 20
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                throw URLError(.badServerResponse)
+            }
+            catalogApps = try JSONDecoder().decode(OwnerAppsResponse.self, from: data).apps
+        } catch {
+            catalogError = isArabic
+                ? "تعذر تحميل التطبيقات. تحقق من اتصال الإنترنت وحاول مجدداً."
+                : "Could not load apps. Check your connection and try again."
+        }
     }
 
     private var header: some View {
