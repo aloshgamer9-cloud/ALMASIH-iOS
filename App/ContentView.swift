@@ -142,7 +142,7 @@ struct ContentView: View {
     }
 
     private var gold: Color {
-        Color(red: 0.12, green: 0.88, blue: 0.42)
+        Color(red: 0.78, green: 0.62, blue: 0.34)
     }
 
     private var networkStatusText: String {
@@ -162,7 +162,7 @@ struct ContentView: View {
                         .foregroundStyle(gold)
 
                     Text(isArabic ? "مرحباً بك في ALMASIH" : "WELCOME TO ALMASIH")
-                        .font(.system(size: 21, weight: .heavy))
+                        .font(.system(size: 21, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
 
                     Text(isArabic
@@ -176,7 +176,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
                     LinearGradient(
-                        colors: [Color(red: 0.16, green: 0.12, blue: 0.06), Color.white.opacity(0.035)],
+                        colors: [Color(red: 0.22, green: 0.16, blue: 0.075), Color.white.opacity(0.035)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -233,7 +233,7 @@ struct ContentView: View {
                             .foregroundStyle(gold)
                     }
                     .padding(16)
-                    .background(Color.white.opacity(0.055))
+                    .background(Color(red: 0.14, green: 0.12, blue: 0.085))
                     .overlay(RoundedRectangle(cornerRadius: 15).stroke(gold.opacity(0.2), lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 15))
                 }
@@ -286,7 +286,7 @@ struct ContentView: View {
             }
             .padding(11)
             .frame(maxWidth: .infinity, minHeight: 66)
-            .background(Color.white.opacity(0.045))
+            .background(Color(red: 0.12, green: 0.105, blue: 0.08))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.075), lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 14))
         }
@@ -310,7 +310,7 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 88)
-            .background(Color.white.opacity(0.055))
+            .background(Color(red: 0.14, green: 0.12, blue: 0.085))
             .clipShape(RoundedRectangle(cornerRadius: 15))
         }
         .buttonStyle(.plain)
@@ -384,7 +384,7 @@ struct ContentView: View {
                 .accessibilityIdentifier("tab_\(index)")
             }
         }
-        .background(Color.white.opacity(0.07))
+        .background(Color(red: 0.78, green: 0.62, blue: 0.34).opacity(0.13))
         .clipShape(RoundedRectangle(cornerRadius: 18))
     }
 
@@ -424,7 +424,7 @@ struct SystemDiagnosticsView: View {
 
     private let gold = Color(
         red: 0.12,
-        green: 0.88,
+        green: 0.62,
         blue: 0.42
     )
 
@@ -601,7 +601,7 @@ struct SystemDiagnosticsView: View {
                 .multilineTextAlignment(.trailing)
         }
         .padding(14)
-        .background(Color.white.opacity(0.045))
+        .background(Color(red: 0.12, green: 0.105, blue: 0.08))
         .clipShape(RoundedRectangle(cornerRadius: 13))
     }
 
