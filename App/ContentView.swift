@@ -213,7 +213,7 @@ struct ContentView: View {
                 }
 
                 Button {
-                    storeCategory = "all"
+                    selectedStoreCategory = "all"
                     selectedTab = 6
                 } label: {
                     HStack(spacing: 12) {
@@ -247,10 +247,6 @@ struct ContentView: View {
             }
             .padding(.vertical, 12)
         }
-    }
-
-    private var storeCategory: String {
-        get { selectedStoreCategory }
     }
 
     @State private var selectedStoreCategory = "all"
