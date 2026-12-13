@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 
 private struct StoreAppRecord: Identifiable, Decodable {
     let id: String
@@ -422,7 +423,7 @@ struct StoreView: View {
             infoMessage = isArabic
                 ? "تم تفعيل الاشتراك بنجاح."
                 : "Subscription activated successfully."
-        } catch let StoreViewError.message(message) {
+        } catch StoreViewError.message(let message) {
             errorMessage = isArabic ? "تعذر التفعيل: \(message)" : "Activation failed: \(message)"
         } catch {
             errorMessage = isArabic
