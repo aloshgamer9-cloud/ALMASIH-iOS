@@ -12,10 +12,10 @@ final class ALMASIUITests: XCTestCase {
 
     func testFiveMainTabsAreShown() {
         for index in 0...4 {
-            let tab = app.buttons["tab_\\(index)"]
+            let tab = app.buttons["tab_\(index)"]
             XCTAssertTrue(
                 tab.waitForExistence(timeout: 15),
-                "Main tab \\(index) was not found"
+                "Main tab \(index) was not found"
             )
         }
 
