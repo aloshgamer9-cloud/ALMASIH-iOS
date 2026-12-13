@@ -35,7 +35,7 @@ Set both as Cloudflare Worker secrets for the Production environment. The app's 
 ### IPA upload limits and storage
 
 - Direct IPA upload currently accepts files up to 40 MiB.
-- The Worker streams the selected file through its request handler and stores it as a GitHub Release asset.
+- The Worker accepts the multipart upload, buffers the file for the GitHub API request, and stores it as a GitHub Release asset.
 - This uses GitHub's available repository/release capacity and policies; it is not unlimited storage. Keep the repository public only if public downloads are intended.
 - No Cloudflare R2 bucket or paid storage service is configured.
 
