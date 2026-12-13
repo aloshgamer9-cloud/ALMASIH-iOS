@@ -239,6 +239,80 @@ $("apps").onclick=async e=>{const id=e.target?.dataset?.delete;if(!id)return;if(
     if (path.startsWith("/owner/")) {
       const denied = await ownerRequired(request, env);
       if (denied) return denied;
+
+      if (request.method === "POST" && path === "/owner/upload-ipa") {
+        if (!env.GITHUB_TOKEN) {
+          return json({ error: "GitHub release storage is not configured. Add the GITHUB_TOKEN secret." }, 503);
+        }
+
+        let form;
+        try {
+          form = await request.formData();
+        } catch {
+          return json({ error: "Invalid multipart upload." }, 400);
+        }
+
+        const file = form.get("file");
+        if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".ipa") || file.size < 1) {
+          return json({ error: "Choose a valid IPA file." }, 400);
+        }
+        const maxUploadBytes = 75 * 1024 * 1024;
+        if (file.size > maxUploadBytes) {
+          return json({ error: "IPA files must be 75 MB or smaller." }, 413);
+        }
+
+        const repository = "aloshgamer9-cloud/ALMASIH-iOS";
+        const tag = "almasih-ipa-" + crypto.randomUUID();
+        const headers = {
+          "Authorization": "Bearer " + env.GITHUB_TOKEN,
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        };
+
+        try {
+          const releaseResponse = await fetch("https://api.github.com/repos/" + repository + "/releases", {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              tag_name: tag,
+              name: "ALMASIH Store Upload " + tag,
+              body: "Application package uploaded through the ALMASIH Store owner panel.",
+              draft: false,
+              prerelease: false
+            })
+          });
+          const release = await releaseResponse.json();
+          if (!releaseResponse.ok || !release.upload_url) {
+            return json({ error: "Could not create GitHub release. Check GITHUB_TOKEN permissions." }, 502);
+          }
+
+          const uploadURL = release.upload_url.replace(/\{\?name,label\}$/, "") +
+            "?name=" + encodeURIComponent(file.name);
+          const uploadResponse = await fetch(uploadURL, {
+            method: "POST",
+            headers: {
+              ...headers,
+              "Content-Type": "application/octet-stream"
+            },
+            body: await file.arrayBuffer()
+          });
+          const asset = await uploadResponse.json();
+          if (!uploadResponse.ok || !asset.browser_download_url) {
+            return json({ error: "GitHub could not store the IPA file." }, 502);
+          }
+
+          return json({
+            status: "uploaded",
+            ipa_url: asset.browser_download_url,
+            file_name: file.name,
+            size: file.size,
+            release_tag: tag
+          }, 201);
+        } catch {
+          return json({ error: "IPA upload failed. Try again with a smaller file." }, 502);
+        }
+      }
+
       if (!env.DB) return json({ error: "D1 binding DB is missing" }, 500);
 
       if (request.method === "POST" && path === "/owner/invites") {
