@@ -23,8 +23,8 @@ struct StoreHomeView: View {
     @State private var selectedItem: ALMASIHStoreItem?
     @State private var selectedStoreSection = "store"
 
-    private let accent = Color(red: 0.12, green: 0.88, blue: 0.42)
-    private let background = Color(red: 0.025, green: 0.035, blue: 0.03)
+    private let accent = Color(red: 0.78, green: 0.62, blue: 0.34)
+    private let background = Color(red: 0.025, green: 0.023, blue: 0.018)
 
     private var isArabic: Bool { appLanguage == "ar" }
 
@@ -283,7 +283,7 @@ struct StoreHomeView: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 48)
-        .background(Color.white.opacity(0.055))
+        .background(Color(red: 0.12, green: 0.105, blue: 0.075))
         .overlay(
             RoundedRectangle(cornerRadius: 14)
                 .stroke(Color.white.opacity(0.08), lineWidth: 1)
@@ -367,7 +367,7 @@ struct StoreHomeView: View {
                             .foregroundStyle(isSelected ? .black : .white)
                             .padding(.horizontal, 14)
                             .frame(height: 38)
-                            .background(isSelected ? accent : Color.white.opacity(0.07))
+                            .background(isSelected ? accent : accent.opacity(0.14))
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.plain)
@@ -464,7 +464,7 @@ struct StoreHomeView: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(Color.white.opacity(0.045))
+        .background(Color(red: 0.11, green: 0.095, blue: 0.07))
         .overlay(
             RoundedRectangle(cornerRadius: 16)
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
@@ -500,7 +500,7 @@ struct StoreHomeView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(item.name)
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                     Text(item.subtitle)
                         .font(.system(size: 10))
@@ -518,7 +518,7 @@ struct StoreHomeView: View {
                     .foregroundStyle(.gray)
             }
             .padding(12)
-            .background(Color.white.opacity(0.05))
+            .background(Color(red: 0.105, green: 0.09, blue: 0.065))
             .overlay(
                 RoundedRectangle(cornerRadius: 15)
                     .stroke(Color.white.opacity(0.07), lineWidth: 1)
@@ -596,7 +596,7 @@ struct StoreHomeView: View {
 
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 12, weight: .heavy))
+            .font(.system(size: 12, weight: .heavy, design: .rounded))
             .tracking(1)
             .foregroundStyle(.white)
     }
