@@ -60,7 +60,7 @@ struct ContentView: View {
                     case 5:
                         SettingsView()
                     case 6:
-                        StoreHomeView()
+                        StoreHomeView(initialCategory: selectedStoreCategory)
                     default:
                         homeContent
                     }
@@ -166,31 +166,65 @@ struct ContentView: View {
                         .foregroundStyle(.white)
 
                     Text(isArabic
-                         ? "منصة التحكم والمراقبة"
-                         : "CONTROL & MONITORING PLATFORM")
+                         ? "اكتشف التطبيقات والألعاب والخدمات الرقمية"
+                         : "Discover apps, games and digital services")
                         .font(.system(size: 10, weight: .bold))
-                        .tracking(1.5)
+                        .tracking(1)
                         .foregroundStyle(.gray)
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.05))
+                .background(
+                    LinearGradient(
+                        colors: [Color(red: 0.16, green: 0.12, blue: 0.06), Color.white.opacity(0.035)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18)
+                        .stroke(gold.opacity(0.22), lineWidth: 1)
+                )
                 .clipShape(RoundedRectangle(cornerRadius: 18))
 
+                HStack {
+                    Text(isArabic ? "تصفّح الأقسام" : "BROWSE CATEGORIES")
+                        .font(.system(size: 13, weight: .heavy))
+                        .tracking(1)
+                        .foregroundStyle(.white)
+                    Spacer()
+                    Text(isArabic ? "المتجر" : "STORE")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(gold)
+                }
+
+                LazyVGrid(
+                    columns: [GridItem(.flexible()), GridItem(.flexible())],
+                    spacing: 11
+                ) {
+                    homeCategory(title: isArabic ? "التواصل الاجتماعي" : "SOCIAL", subtitle: isArabic ? "تواصل ومشاركة" : "Connect & share", icon: "bubble.left.and.bubble.right.fill", category: "social")
+                    homeCategory(title: isArabic ? "الترفيه والوسائط" : "ENTERTAINMENT", subtitle: isArabic ? "فيديو وموسيقى" : "Video & music", icon: "play.rectangle.fill", category: "entertainment")
+                    homeCategory(title: isArabic ? "الألعاب" : "GAMES", subtitle: isArabic ? "اكتشف ألعاباً جديدة" : "Discover games", icon: "gamecontroller.fill", category: "games")
+                    homeCategory(title: isArabic ? "التطبيقات" : "APPS", subtitle: isArabic ? "تطبيقات متنوعة" : "Everyday apps", icon: "square.grid.2x2.fill", category: "apps")
+                    homeCategory(title: isArabic ? "التعليم والمعرفة" : "EDUCATION", subtitle: isArabic ? "تعلم واكتشف" : "Learn & explore", icon: "graduationcap.fill", category: "education")
+                    homeCategory(title: isArabic ? "الإنتاجية والعمل" : "PRODUCTIVITY", subtitle: isArabic ? "نظّم مهامك" : "Organize your work", icon: "checkmark.seal.fill", category: "productivity")
+                    homeCategory(title: isArabic ? "الأدوات والخدمات" : "TOOLS", subtitle: isArabic ? "أدوات يومية مفيدة" : "Useful utilities", icon: "wrench.and.screwdriver.fill", category: "tools")
+                    homeCategory(title: isArabic ? "الكتب والقراءة" : "BOOKS", subtitle: isArabic ? "قراءة ومحتوى" : "Reading & content", icon: "books.vertical.fill", category: "books")
+                }
+
                 Button {
+                    storeCategory = "all"
                     selectedTab = 6
                 } label: {
-                    HStack(spacing: 14) {
+                    HStack(spacing: 12) {
                         Image(systemName: "bag.fill")
-                            .font(.system(size: 25))
+                            .font(.system(size: 22))
                             .foregroundStyle(gold)
-                        VStack(alignment: .leading, spacing: 5) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(isArabic ? "متجر ALMASIH" : "ALMASIH STORE")
-                                .font(.system(size: 15, weight: .bold))
+                                .font(.system(size: 14, weight: .bold))
                                 .foregroundStyle(.white)
-                            Text(isArabic
-                                 ? "التطبيقات المضافة وتطبيقات المتجر في مكان واحد"
-                                 : "Your apps and store catalog in one place")
+                            Text(isArabic ? "تصفّح جميع الأقسام والتطبيقات" : "Explore all categories and apps")
                                 .font(.system(size: 10))
                                 .foregroundStyle(.gray)
                         }
@@ -198,32 +232,70 @@ struct ContentView: View {
                         Image(systemName: "chevron.left")
                             .foregroundStyle(gold)
                     }
-                    .padding(17)
-                    .background(Color.white.opacity(0.06))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .padding(16)
+                    .background(Color.white.opacity(0.055))
+                    .overlay(RoundedRectangle(cornerRadius: 15).stroke(gold.opacity(0.2), lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 15))
                 }
                 .buttonStyle(.plain)
 
-                HStack(spacing: 12) {
-                    homeShortcut(
-                        title: isArabic ? "الوحدات" : "MODULES",
-                        icon: "square.grid.2x2",
-                        tab: 1
-                    )
-                    homeShortcut(
-                        title: isArabic ? "المراقبة" : "MONITOR",
-                        icon: "waveform.path",
-                        tab: 2
-                    )
-                    homeShortcut(
-                        title: isArabic ? "الأدوات" : "TOOLS",
-                        icon: "wrench.and.screwdriver",
-                        tab: 3
-                    )
+                HStack(spacing: 11) {
+                    homeShortcut(title: isArabic ? "الوحدات" : "MODULES", icon: "square.grid.2x2", tab: 1)
+                    homeShortcut(title: isArabic ? "المراقبة" : "MONITOR", icon: "waveform.path", tab: 2)
+                    homeShortcut(title: isArabic ? "الأدوات" : "TOOLS", icon: "wrench.and.screwdriver", tab: 3)
                 }
             }
             .padding(.vertical, 12)
         }
+    }
+
+    private var storeCategory: String {
+        get { selectedStoreCategory }
+    }
+
+    @State private var selectedStoreCategory = "all"
+
+    private func homeCategory(
+        title: String,
+        subtitle: String,
+        icon: String,
+        category: String
+    ) -> some View {
+        Button {
+            selectedStoreCategory = category
+            selectedTab = 6
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 21, weight: .semibold))
+                    .foregroundStyle(gold)
+                    .frame(width: 39, height: 39)
+                    .background(gold.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Text(subtitle)
+                        .font(.system(size: 9))
+                        .foregroundStyle(.gray)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(gold.opacity(0.8))
+            }
+            .padding(11)
+            .frame(maxWidth: .infinity, minHeight: 66)
+            .background(Color.white.opacity(0.045))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.075), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home_category_\\(category)")
     }
 
     private func homeShortcut(title: String, icon: String, tab: Int) -> some View {
