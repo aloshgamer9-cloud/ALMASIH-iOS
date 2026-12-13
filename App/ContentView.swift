@@ -5,6 +5,7 @@ import UIKit
 struct ContentView: View {
     @AppStorage("appLanguage") private var appLanguage = "ar"
     @State private var selectedTab = 0
+    @State private var showDeveloperIntro = true
     @State private var isNetworkConnected = false
     @State private var networkMonitor: NWPathMonitor?
 
@@ -68,6 +69,12 @@ struct ContentView: View {
 
                 bottomNavigation
             }
+
+            if showDeveloperIntro {
+                developerIntro
+                    .transition(.opacity)
+                    .zIndex(10)
+            }
             .padding(.horizontal, 18)
             .padding(.bottom, 10)
         }
@@ -78,6 +85,11 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .onAppear {
             startNetworkMonitoring()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                withAnimation(.easeOut(duration: 0.35)) {
+                    showDeveloperIntro = false
+                }
+            }
         }
         .onDisappear {
             stopNetworkMonitoring()
@@ -142,7 +154,141 @@ struct ContentView: View {
     }
 
     private var homeContent: some View {
-        AppCenterView(isArabic: isArabic)
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("☦︎")
+                        .font(.system(size: 36))
+                        .foregroundStyle(gold)
+
+                    Text(isArabic ? "مرحباً بك في ALMASIH" : "WELCOME TO ALMASIH")
+                        .font(.system(size: 21, weight: .heavy))
+                        .foregroundStyle(.white)
+
+                    Text(isArabic
+                         ? "منصة التحكم والمراقبة"
+                         : "CONTROL & MONITORING PLATFORM")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(1.5)
+                        .foregroundStyle(.gray)
+                }
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.white.opacity(0.05))
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                Button {
+                    selectedTab = 6
+                } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: "bag.fill")
+                            .font(.system(size: 25))
+                            .foregroundStyle(gold)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(isArabic ? "متجر ALMASIH" : "ALMASIH STORE")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(.white)
+                            Text(isArabic
+                                 ? "التطبيقات المضافة وتطبيقات المتجر في مكان واحد"
+                                 : "Your apps and store catalog in one place")
+                                .font(.system(size: 10))
+                                .foregroundStyle(.gray)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.left")
+                            .foregroundStyle(gold)
+                    }
+                    .padding(17)
+                    .background(Color.white.opacity(0.06))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+
+                HStack(spacing: 12) {
+                    homeShortcut(
+                        title: isArabic ? "الوحدات" : "MODULES",
+                        icon: "square.grid.2x2",
+                        tab: 1
+                    )
+                    homeShortcut(
+                        title: isArabic ? "المراقبة" : "MONITOR",
+                        icon: "waveform.path",
+                        tab: 2
+                    )
+                    homeShortcut(
+                        title: isArabic ? "الأدوات" : "TOOLS",
+                        icon: "wrench.and.screwdriver",
+                        tab: 3
+                    )
+                }
+            }
+            .padding(.vertical, 12)
+        }
+    }
+
+    private func homeShortcut(title: String, icon: String, tab: Int) -> some View {
+        Button {
+            selectedTab = tab
+        } label: {
+            VStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 21))
+                    .foregroundStyle(gold)
+                Text(title)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 88)
+            .background(Color.white.opacity(0.055))
+            .clipShape(RoundedRectangle(cornerRadius: 15))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var developerIntro: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            VStack(spacing: 16) {
+                Text("☦︎")
+                    .font(.system(size: 62, weight: .regular))
+                    .foregroundStyle(gold)
+
+                Text("ALMASIH")
+                    .font(.system(size: 29, weight: .heavy))
+                    .tracking(5)
+                    .foregroundStyle(.white)
+
+                Rectangle()
+                    .fill(gold.opacity(0.75))
+                    .frame(width: 92, height: 1)
+
+                Text(isArabic ? "واجهة المطور" : "DEVELOPER")
+                    .font(.system(size: 11, weight: .bold))
+                    .tracking(3)
+                    .foregroundStyle(gold)
+
+                Text("Ali Qassim")
+                    .font(.system(size: 23, weight: .bold))
+                    .foregroundStyle(.white)
+
+                Text("[ Sheen ]")
+                    .font(.system(size: 13, weight: .semibold))
+                    .tracking(2)
+                    .foregroundStyle(.gray)
+
+                Text(isArabic ? "منصة التحكم والمراقبة" : "CONTROL & MONITORING PLATFORM")
+                    .font(.system(size: 9, weight: .medium))
+                    .tracking(1.5)
+                    .foregroundStyle(.gray)
+                    .padding(.top, 8)
+            }
+            .padding(28)
+        }
+        .accessibilityIdentifier("developer_intro_screen")
     }
 
     private var bottomNavigation: some View {
