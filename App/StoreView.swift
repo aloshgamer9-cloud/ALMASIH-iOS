@@ -264,10 +264,10 @@ struct StoreView: View {
         if ["game", "gaming", "لعبة", "العاب", "ألعاب", "لعب"].contains(where: { text.contains($0) }) {
             return "games"
         }
-        if ["movie", "music", "video", "stream", "ترفيه", "أفلام", "موسيقى", "مشاهدة", "netflix", "youtube", "spotify", "فيديو"].contains(where: text.contains) {
+        if ["movie", "music", "video", "stream", "ترفيه", "أفلام", "موسيقى", "مشاهدة", "netflix", "youtube", "spotify", "فيديو"].contains(where: { text.contains($0) }) {
             return "entertainment"
         }
-        if ["tool", "utility", "vpn", "browser", "أداة", "أدوات", "متصفح", "cleaner", "file manager", "ملفات", "تنظيف"].contains(where: text.contains) {
+        if ["tool", "utility", "vpn", "browser", "أداة", "أدوات", "متصفح", "cleaner", "file manager", "ملفات", "تنظيف"].contains(where: { text.contains($0) }) {
             return "tools"
         }
         return "other"
