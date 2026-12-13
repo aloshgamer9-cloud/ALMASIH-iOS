@@ -81,6 +81,7 @@ struct StoreView: View {
     @State private var isBusy = false
     @State private var apps: [OwnerApp] = []
     @State private var subscriptions: [OwnerSubscription] = []
+    @State private var editingAppID: String?
     @State private var appName = ""
     @State private var appVersion = ""
     @State private var appDescription = ""
@@ -531,7 +532,7 @@ struct StoreView: View {
     private var addAppPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             panelTitle(
-                isArabic ? "إضافة تطبيق IPA" : "ADD IPA APP",
+                editingAppID == nil ? (isArabic ? "إضافة تطبيق IPA" : "ADD IPA APP") : (isArabic ? "تعديل بيانات التطبيق" : "EDIT APP DETAILS"),
                 icon: "plus.app.fill"
             )
 
@@ -575,12 +576,28 @@ struct StoreView: View {
                 Task { await addApp() }
             } label: {
                 actionLabel(
-                    isArabic ? "نشر التطبيق في المتجر" : "PUBLISH APP",
+                    editingAppID == nil ? (isArabic ? "نشر التطبيق في المتجر" : "PUBLISH APP") : (isArabic ? "حفظ التعديلات" : "SAVE CHANGES"),
                     icon: "arrow.up.circle.fill"
                 )
             }
             .disabled(isBusy)
             .accessibilityIdentifier("store_publish_app")
+
+            if editingAppID != nil {
+                Button(isArabic ? "إلغاء التعديل" : "CANCEL EDIT") {
+                    editingAppID = nil
+                    appName = ""
+                    appVersion = ""
+                    appDescription = ""
+                    iconURL = ""
+                    ipaURL = ""
+                    selectedIPAURL = nil
+                }
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.gray)
+                .frame(maxWidth: .infinity)
+                .padding(8)
+            }
         }
         .padding(15)
         .background(Color.white.opacity(0.055))
@@ -693,16 +710,27 @@ struct StoreView: View {
                             .lineLimit(2)
                             .textSelection(.enabled)
 
-                        Button(role: .destructive) {
-                            Task { await deleteApp(app) }
-                        } label: {
-                            Label(
-                                isArabic ? "حذف التطبيق" : "DELETE APP",
-                                systemImage: "trash"
-                            )
-                            .font(.system(size: 10, weight: .bold))
+                        HStack(spacing: 18) {
+                            Button {
+                                beginEditing(app)
+                            } label: {
+                                Label(isArabic ? "تعديل" : "EDIT", systemImage: "pencil")
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(accent)
+                            }
+                            .accessibilityIdentifier("store_edit_\(app.id)")
+
+                            Button(role: .destructive) {
+                                Task { await deleteApp(app) }
+                            } label: {
+                                Label(
+                                    isArabic ? "حذف التطبيق" : "DELETE APP",
+                                    systemImage: "trash"
+                                )
+                                .font(.system(size: 10, weight: .bold))
+                            }
+                            .accessibilityIdentifier("store_delete_\(app.id)")
                         }
-                        .accessibilityIdentifier("store_delete_\(app.id)")
                     }
                     .padding(11)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -964,14 +992,18 @@ struct StoreView: View {
                 "icon_url": iconURL,
                 "ipa_url": publishedIPAURL
             ]
-            _ = try await send(path: "/owner/apps", method: "POST", body: body)
+            _ = try await send(path: editingAppID.map { "/owner/apps/\($0)" } ?? "/owner/apps", method: editingAppID == nil ? "POST" : "PUT", body: body)
             appName = ""
             appVersion = ""
             appDescription = ""
             iconURL = ""
             ipaURL = ""
             selectedIPAURL = nil
-            statusMessage = isArabic ? "تم رفع ونشر التطبيق في المتجر." : "App uploaded and published to the store."
+            let wasEditing = editingAppID != nil
+            editingAppID = nil
+            statusMessage = wasEditing
+                ? (isArabic ? "تم حفظ تعديلات التطبيق." : "App changes saved.")
+                : (isArabic ? "تم رفع ونشر التطبيق في المتجر." : "App uploaded and published to the store.")
             await loadApps()
             await loadPublicCatalog()
         } catch {
@@ -1064,6 +1096,18 @@ struct StoreView: View {
                 ? "تعذر إنشاء الرمز: \(error.localizedDescription)"
                 : "Could not create code: \(error.localizedDescription)"
         }
+    }
+
+    private func beginEditing(_ app: OwnerApp) {
+        editingAppID = app.id
+        appName = app.name
+        appVersion = app.version
+        appDescription = app.description ?? ""
+        iconURL = app.iconURL ?? ""
+        ipaURL = app.ipaURL
+        selectedIPAURL = nil
+        statusMessage = isArabic ? "عدّل البيانات ثم احفظ التغييرات." : "Edit the details, then save your changes."
+        errorMessage = ""
     }
 
     @MainActor
