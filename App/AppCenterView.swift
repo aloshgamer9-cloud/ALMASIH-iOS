@@ -21,9 +21,9 @@ struct AppCenterView: View {
     @State private var openErrorMessage = ""
 
     private let gold = Color(
-        red: 0.12,
-        green: 0.88,
-        blue: 0.42
+        red: 0.78,
+        green: 0.62,
+        blue: 0.30
     )
 
     private let background = Color(
