@@ -14,7 +14,11 @@ struct StoreHomeView: View {
     @AppStorage("appLanguage") private var appLanguage = "ar"
 
     @State private var searchText = ""
-    @State private var selectedCategory = "all"
+    @State private var selectedCategory: String
+
+    init(initialCategory: String = "all") {
+        _selectedCategory = State(initialValue: initialCategory)
+    }
     @State private var favorites: Set<String> = []
     @State private var selectedItem: ALMASIHStoreItem?
     @State private var selectedStoreSection = "store"
@@ -30,12 +34,22 @@ struct StoreHomeView: View {
             ("apps", "تطبيقات", "app"),
             ("games", "ألعاب", "gamecontroller"),
             ("tools", "أدوات", "wrench.and.screwdriver"),
+            ("social", "تواصل", "bubble.left.and.bubble.right"),
+            ("entertainment", "ترفيه", "play.rectangle"),
+            ("education", "تعليم", "graduationcap"),
+            ("productivity", "إنتاجية", "checkmark.seal"),
+            ("books", "كتب", "books.vertical"),
             ("favorites", "المفضلة", "heart")
         ] : [
             ("all", "All", "square.grid.2x2"),
             ("apps", "Apps", "app"),
             ("games", "Games", "gamecontroller"),
             ("tools", "Tools", "wrench.and.screwdriver"),
+            ("social", "Social", "bubble.left.and.bubble.right"),
+            ("entertainment", "Entertainment", "play.rectangle"),
+            ("education", "Education", "graduationcap"),
+            ("productivity", "Productivity", "checkmark.seal"),
+            ("books", "Books", "books.vertical"),
             ("favorites", "Favorites", "heart")
         ]
     }
