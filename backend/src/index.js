@@ -399,6 +399,35 @@ $("apps").onclick=async e=>{const id=e.target?.dataset?.delete;if(!id)return;if(
         }
       }
 
+      const updateMatch = path.match(/^\/owner\/apps\/([a-f0-9-]{36})$/i);
+      if (request.method === "PUT" && updateMatch) {
+        let body;
+        try {
+          body = await readJson(request);
+        } catch (error) {
+          return json({ error: error.message }, 400);
+        }
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const version = typeof body.version === "string" ? body.version.trim() : "";
+        const description = typeof body.description === "string" ? body.description.trim() : "";
+        const iconUrl = typeof body.icon_url === "string" ? body.icon_url.trim() : "";
+        const ipaUrl = typeof body.ipa_url === "string" ? body.ipa_url.trim() : "";
+        if (!validText(name, 100) || !validText(version, 40) || !isHttpsUrl(ipaUrl) ||
+            (iconUrl && !isHttpsUrl(iconUrl)) || description.length > 1000) {
+          return json({ error: "Provide valid name, version, HTTPS ipa_url, optional HTTPS icon_url, and description up to 1000 characters" }, 400);
+        }
+        try {
+          const result = await env.DB.prepare(
+            "UPDATE apps SET name = ?, version = ?, description = ?, icon_url = ?, ipa_url = ? WHERE id = ?"
+          ).bind(name, version, description, iconUrl, ipaUrl, updateMatch[1]).run();
+          return result.meta?.changes
+            ? json({ status: "updated", id: updateMatch[1] })
+            : json({ error: "App not found" }, 404);
+        } catch {
+          return json({ error: "Could not update app" }, 500);
+        }
+      }
+
       const deleteMatch = path.match(/^\/owner\/apps\/([a-f0-9-]{36})$/i);
       if (request.method === "DELETE" && deleteMatch) {
         try {
