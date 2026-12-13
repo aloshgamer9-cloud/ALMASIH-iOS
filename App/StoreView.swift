@@ -72,7 +72,7 @@ struct StoreView: View {
     @State private var statusMessage = ""
     @State private var errorMessage = ""
 
-    private let accent = Color(red: 0.12, green: 0.88, blue: 0.42)
+    private let accent = Color(red: 0.78, green: 0.62, blue: 0.30)
     private let baseURL = "https://almasih-ios.aloshgamer9.workers.dev"
 
     var body: some View {
@@ -85,6 +85,8 @@ struct StoreView: View {
                 } else {
                     loginPanel
                 }
+
+                developerFooter
             }
             .padding(16)
         }
@@ -301,14 +303,34 @@ struct StoreView: View {
             } else {
                 ForEach(apps) { app in
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text(app.name)
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(.white)
+                        HStack(spacing: 12) {
+                            if let icon = app.iconURL, let url = URL(string: icon) {
+                                AsyncImage(url: url) { image in
+                                    image.resizable().scaledToFill()
+                                } placeholder: {
+                                    Image(systemName: "app.fill")
+                                        .foregroundStyle(accent)
+                                }
+                                .frame(width: 48, height: 48)
+                                .clipShape(RoundedRectangle(cornerRadius: 11))
+                            } else {
+                                Image(systemName: "app.fill")
+                                    .font(.system(size: 23))
+                                    .foregroundStyle(accent)
+                                    .frame(width: 48, height: 48)
+                                    .background(accent.opacity(0.12))
+                                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                            }
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(app.name)
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(.white)
+                                Text(app.version)
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(accent)
+                            }
                             Spacer()
-                            Text(app.version)
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(accent)
                         }
 
                         if let description = app.description, !description.isEmpty {
@@ -399,6 +421,74 @@ struct StoreView: View {
         .padding(15)
         .background(Color.white.opacity(0.055))
         .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var developerFooter: some View {
+        VStack(spacing: 12) {
+            Rectangle()
+                .fill(accent.opacity(0.45))
+                .frame(height: 1)
+
+            VStack(spacing: 4) {
+                Text(isArabic ? "تطوير وإشراف" : "DEVELOPED BY")
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(2)
+                    .foregroundStyle(accent)
+                Text("Ali Qassim (Sheen)")
+                    .font(.system(size: 16, weight: .heavy))
+                    .foregroundStyle(.white)
+                Text("ALMASIH SYSTEM")
+                    .font(.system(size: 9, weight: .medium))
+                    .tracking(2)
+                    .foregroundStyle(.gray)
+            }
+
+            HStack(spacing: 10) {
+                socialLink(
+                    title: "Telegram",
+                    icon: "paperplane.fill",
+                    url: "https://t.me/zye0p"
+                )
+                socialLink(
+                    title: "Instagram",
+                    icon: "camera.fill",
+                    url: "https://www.instagram.com/0de.z?evlk=enJoaDE5ajUzanV4&utm_source=qr"
+                )
+                socialLink(
+                    title: "WhatsApp",
+                    icon: "message.fill",
+                    url: "https://wa.me/_0de?s=p"
+                )
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .background(Color.black.opacity(0.55))
+        .overlay(
+            RoundedRectangle(cornerRadius: 15)
+                .stroke(accent.opacity(0.35), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 15))
+    }
+
+    private func socialLink(title: String, icon: String, url: String) -> some View {
+        Group {
+            if let destination = URL(string: url) {
+                Link(destination: destination) {
+                    VStack(spacing: 6) {
+                        Image(systemName: icon)
+                            .font(.system(size: 17, weight: .semibold))
+                        Text(title)
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(accent)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(accent.opacity(0.10))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+            }
+        }
     }
 
     private var messageViews: some View {
