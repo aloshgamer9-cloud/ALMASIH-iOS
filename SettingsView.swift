@@ -72,14 +72,14 @@ struct SettingsView: View {
 
                         settingRow(
                             isArabic ? "الإصدار" : "Version",
-                            "1.1.0"
+                            "1.2.0"
                         )
 
                         Divider().overlay(Color.white.opacity(0.08))
 
                         settingRow(
                             isArabic ? "رقم البناء" : "Build",
-                            "44"
+                            "45"
                         )
 
                         Divider().overlay(Color.white.opacity(0.08))
