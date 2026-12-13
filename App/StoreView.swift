@@ -1,7 +1,7 @@
 import SwiftUI
 import Foundation
 
-private struct StoreAppRecord: Identifiable, Decodable {
+private struct OwnerApp: Identifiable, Decodable {
     let id: String
     let name: String
     let version: String
@@ -10,53 +10,67 @@ private struct StoreAppRecord: Identifiable, Decodable {
     let ipaURL: String
 
     enum CodingKeys: String, CodingKey {
-        case id
-        case name
-        case version
-        case description
+        case id, name, version, description
         case iconURL = "icon_url"
         case ipaURL = "ipa_url"
     }
 }
 
-private struct StoreAppsResponse: Decodable {
-    let apps: [StoreAppRecord]
+private struct OwnerAppsResponse: Decodable {
+    let apps: [OwnerApp]
 }
 
-private struct StoreAPIError: Decodable {
-    let error: String?
-}
-
-private struct SubscriptionActivation: Decodable {
-    let status: String
+private struct OwnerSubscription: Identifiable, Decodable {
+    let id: String
+    let inviteCode: String
     let durationDays: Int
-    let expiresAt: String
+    let expiresAt: String?
+    let isActive: Int
 
     enum CodingKeys: String, CodingKey {
-        case status
+        case id
+        case inviteCode = "invite_code"
         case durationDays = "duration_days"
         case expiresAt = "expires_at"
+        case isActive = "is_active"
     }
+}
+
+private struct OwnerSubscriptionsResponse: Decodable {
+    let subscriptions: [OwnerSubscription]
+}
+
+private struct CreatedInvite: Decodable {
+    let inviteCode: String
+    let durationDays: Int
+
+    enum CodingKeys: String, CodingKey {
+        case inviteCode = "invite_code"
+        case durationDays = "duration_days"
+    }
+}
+
+private struct OwnerAPIError: Decodable {
+    let error: String?
 }
 
 struct StoreView: View {
     let isArabic: Bool
 
-    @AppStorage("almasihStoreDeviceID")
-    private var deviceID = UUID().uuidString
-
-    @AppStorage("almasihStoreExpiresAt")
-    private var savedExpiresAt = ""
-
-    @AppStorage("almasihStoreDuration")
-    private var savedDuration = 0
-
-    @State private var apps: [StoreAppRecord] = []
-    @State private var inviteCode = ""
-    @State private var isLoading = false
-    @State private var isRedeeming = false
+    @State private var ownerToken = ""
+    @State private var isLoggedIn = false
+    @State private var isBusy = false
+    @State private var apps: [OwnerApp] = []
+    @State private var subscriptions: [OwnerSubscription] = []
+    @State private var appName = ""
+    @State private var appVersion = ""
+    @State private var appDescription = ""
+    @State private var iconURL = ""
+    @State private var ipaURL = ""
+    @State private var durationDays = "30"
+    @State private var newInviteCode = ""
+    @State private var statusMessage = ""
     @State private var errorMessage = ""
-    @State private var infoMessage = ""
 
     private let accent = Color(red: 0.12, green: 0.88, blue: 0.42)
     private let baseURL = "https://almasih-ios.aloshgamer9.workers.dev"
@@ -64,133 +78,341 @@ struct StoreView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 16) {
-                storeHeader
-                subscriptionCard
-                appsHeader
-                appList
-                footer
+                header
+
+                if isLoggedIn {
+                    ownerDashboard
+                } else {
+                    loginPanel
+                }
             }
             .padding(16)
         }
         .background(Color.white.opacity(0.035))
         .clipShape(RoundedRectangle(cornerRadius: 20))
-        .environment(
-            \.layoutDirection,
-            isArabic ? .rightToLeft : .leftToRight
-        )
-        .task {
-            await loadApps()
-        }
-        .refreshable {
-            await loadApps()
-        }
+        .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
+        .preferredColorScheme(.dark)
     }
 
-    private var storeHeader: some View {
+    private var header: some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 15)
-                    .fill(accent.opacity(0.14))
-                    .frame(width: 52, height: 52)
+            Image(systemName: "storefront.fill")
+                .font(.system(size: 25, weight: .bold))
+                .foregroundStyle(accent)
+                .frame(width: 54, height: 54)
+                .background(accent.opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
 
-                Image(systemName: "storefront.fill")
-                    .font(.system(size: 23, weight: .bold))
-                    .foregroundStyle(accent)
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("ALMASIH")
-                    .font(.system(size: 12, weight: .heavy))
-                    .tracking(3)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("ALMASIH STORE")
+                    .font(.system(size: 11, weight: .heavy))
+                    .tracking(2)
                     .foregroundStyle(accent)
 
-                Text(isArabic ? "المتجر الرسمي" : "OFFICIAL STORE")
+                Text(isArabic ? "المتجر الخاص" : "PRIVATE STORE")
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(.white)
 
-                Text(isArabic ? "التطبيقات والتحديثات" : "APPS AND UPDATES")
-                    .font(.system(size: 10, weight: .medium))
-                    .tracking(1.2)
+                Text(isArabic ? "إدارة التطبيقات والاشتراكات" : "APP AND SUBSCRIPTION MANAGEMENT")
+                    .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(.gray)
             }
-
             Spacer()
-
-            Button {
-                Task { await loadApps() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(accent)
-                    .padding(11)
-                    .background(accent.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 11))
-            }
-            .accessibilityIdentifier("store_refresh_button")
-            .disabled(isLoading)
         }
-        .padding(.bottom, 4)
     }
 
-    private var subscriptionCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private var loginPanel: some View {
+        VStack(alignment: .leading, spacing: 13) {
             Label(
-                isArabic ? "تفعيل رمز الاشتراك" : "ACTIVATE SUBSCRIPTION",
-                systemImage: "key.horizontal"
+                isArabic ? "دخول المالك" : "OWNER LOGIN",
+                systemImage: "lock.shield.fill"
             )
-            .font(.system(size: 13, weight: .bold))
+            .font(.system(size: 15, weight: .bold))
             .foregroundStyle(accent)
 
-            TextField(
-                isArabic ? "أدخل رمز الدعوة" : "Enter invitation code",
-                text: $inviteCode
+            Text(
+                isArabic
+                ? "هذه لوحة خاصة لإدارة متجر ALMASIH."
+                : "Private administration for the ALMASIH Store."
             )
-            .textInputAutocapitalization(.characters)
+            .font(.system(size: 12))
+            .foregroundStyle(.gray)
+
+            SecureField(
+                isArabic ? "مفتاح المالك" : "Owner access key",
+                text: $ownerToken
+            )
+            .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .padding(13)
-            .background(Color.black.opacity(0.35))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .accessibilityIdentifier("store_redeem_code")
+            .padding(14)
+            .background(Color.black.opacity(0.4))
+            .clipShape(RoundedRectangle(cornerRadius: 11))
+            .accessibilityIdentifier("store_owner_token")
 
             Button {
-                Task { await redeemSubscription() }
+                Task { await login() }
             } label: {
-                HStack {
-                    if isRedeeming {
-                        ProgressView().tint(.black)
-                    } else {
-                        Image(systemName: "checkmark.seal.fill")
-                    }
-                    Text(isArabic ? "تفعيل الاشتراك" : "ACTIVATE")
-                }
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.black)
-                .frame(maxWidth: .infinity)
-                .padding(13)
-                .background(accent)
-                .clipShape(RoundedRectangle(cornerRadius: 11))
-            }
-            .disabled(isRedeeming || inviteCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .accessibilityIdentifier("store_redeem_button")
-
-            if !savedExpiresAt.isEmpty {
-                Text(
-                    isArabic
-                    ? "آخر اشتراك مفعّل: \(savedDuration) يوم — \(savedExpiresAt)"
-                    : "Last activated subscription: \(savedDuration) days — \(savedExpiresAt)"
+                actionLabel(
+                    isArabic ? "دخول إلى المتجر" : "ENTER STORE",
+                    icon: "lock.open.fill"
                 )
-                .font(.system(size: 10))
+            }
+            .disabled(isBusy || ownerToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .accessibilityIdentifier("store_owner_login")
+
+            messageViews
+        }
+        .padding(16)
+        .background(Color.white.opacity(0.055))
+        .clipShape(RoundedRectangle(cornerRadius: 15))
+    }
+
+    private var ownerDashboard: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack {
+                Label(
+                    isArabic ? "لوحة إدارة المتجر" : "STORE DASHBOARD",
+                    systemImage: "square.grid.2x2.fill"
+                )
+                .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(accent)
-                .textSelection(.enabled)
+
+                Spacer()
+
+                Button(isArabic ? "خروج" : "LOG OUT") {
+                    ownerToken = ""
+                    isLoggedIn = false
+                    apps = []
+                    subscriptions = []
+                    statusMessage = ""
+                    errorMessage = ""
+                }
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.white)
+                .accessibilityIdentifier("store_owner_logout")
             }
 
-            if !infoMessage.isEmpty {
-                Text(infoMessage)
+            addAppPanel
+            invitePanel
+            publishedAppsPanel
+            subscriptionsPanel
+            messageViews
+        }
+    }
+
+    private var addAppPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            panelTitle(
+                isArabic ? "إضافة تطبيق IPA" : "ADD IPA APP",
+                icon: "plus.app.fill"
+            )
+
+            inputField(isArabic ? "اسم التطبيق" : "App name", text: $appName, id: "store_app_name")
+            inputField(isArabic ? "الإصدار" : "Version", text: $appVersion, id: "store_app_version")
+            inputField(isArabic ? "وصف التطبيق" : "Description", text: $appDescription, id: "store_app_description")
+            inputField(isArabic ? "رابط الأيقونة HTTPS (اختياري)" : "Icon HTTPS URL (optional)", text: $iconURL, id: "store_app_icon_url")
+            inputField(isArabic ? "رابط ملف IPA المباشر HTTPS" : "Direct IPA HTTPS URL", text: $ipaURL, id: "store_app_ipa_url")
+
+            Text(
+                isArabic
+                ? "أدخل رابط HTTPS مباشر لملف IPA؛ الخادم الحالي يحفظ الرابط ولا يرفع ملفاً من الهاتف."
+                : "Enter a direct HTTPS link to the IPA. The current server stores the link; it does not upload a file from the phone."
+            )
+            .font(.system(size: 10))
+            .foregroundStyle(.gray)
+
+            Button {
+                Task { await addApp() }
+            } label: {
+                actionLabel(
+                    isArabic ? "نشر التطبيق في المتجر" : "PUBLISH APP",
+                    icon: "arrow.up.circle.fill"
+                )
+            }
+            .disabled(isBusy)
+            .accessibilityIdentifier("store_publish_app")
+        }
+        .padding(15)
+        .background(Color.white.opacity(0.055))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var invitePanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            panelTitle(
+                isArabic ? "رموز الاشتراك" : "SUBSCRIPTION CODES",
+                icon: "ticket.fill"
+            )
+
+            inputField(
+                isArabic ? "مدة الاشتراك بالأيام" : "Duration in days",
+                text: $durationDays,
+                id: "store_invite_duration"
+            )
+            .keyboardType(.numberPad)
+
+            Button {
+                Task { await createInvite() }
+            } label: {
+                actionLabel(
+                    isArabic ? "إنشاء رمز دعوة" : "CREATE INVITE CODE",
+                    icon: "key.fill"
+                )
+            }
+            .disabled(isBusy)
+            .accessibilityIdentifier("store_create_invite")
+
+            if !newInviteCode.isEmpty {
+                Text(newInviteCode)
+                    .font(.system(size: 14, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(accent)
+                    .textSelection(.enabled)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .background(Color.black.opacity(0.35))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .accessibilityIdentifier("store_new_invite_code")
+            }
+        }
+        .padding(15)
+        .background(Color.white.opacity(0.055))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var publishedAppsPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                panelTitle(
+                    isArabic ? "التطبيقات المنشورة" : "PUBLISHED APPS",
+                    icon: "square.stack.3d.up.fill"
+                )
+                Spacer()
+                Button {
+                    Task { await refreshDashboard() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .foregroundStyle(accent)
+                }
+                .accessibilityIdentifier("store_refresh_apps")
+            }
+
+            if apps.isEmpty {
+                emptyLabel(isArabic ? "لا توجد تطبيقات منشورة." : "No apps published.")
+            } else {
+                ForEach(apps) { app in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(app.name)
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(.white)
+                            Spacer()
+                            Text(app.version)
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(accent)
+                        }
+
+                        if let description = app.description, !description.isEmpty {
+                            Text(description)
+                                .font(.system(size: 10))
+                                .foregroundStyle(.gray)
+                        }
+
+                        Text(app.ipaURL)
+                            .font(.system(size: 9))
+                            .foregroundStyle(.gray)
+                            .lineLimit(2)
+                            .textSelection(.enabled)
+
+                        Button(role: .destructive) {
+                            Task { await deleteApp(app) }
+                        } label: {
+                            Label(
+                                isArabic ? "حذف التطبيق" : "DELETE APP",
+                                systemImage: "trash"
+                            )
+                            .font(.system(size: 10, weight: .bold))
+                        }
+                        .accessibilityIdentifier("store_delete_\(app.id)")
+                    }
+                    .padding(11)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.black.opacity(0.3))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+            }
+        }
+        .padding(15)
+        .background(Color.white.opacity(0.055))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var subscriptionsPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                panelTitle(
+                    isArabic ? "الاشتراكات" : "SUBSCRIPTIONS",
+                    icon: "person.badge.key.fill"
+                )
+                Spacer()
+                Button {
+                    Task { await loadSubscriptions() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .foregroundStyle(accent)
+                }
+                .accessibilityIdentifier("store_refresh_subscriptions")
+            }
+
+            if subscriptions.isEmpty {
+                emptyLabel(isArabic ? "لا توجد رموز اشتراك." : "No subscription codes.")
+            } else {
+                ForEach(subscriptions) { item in
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(item.inviteCode)
+                            .font(.system(size: 12, weight: .heavy, design: .monospaced))
+                            .foregroundStyle(accent)
+                            .textSelection(.enabled)
+
+                        Text(
+                            isArabic
+                            ? "المدة: \(item.durationDays) يوم"
+                            : "Duration: \(item.durationDays) days"
+                        )
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white)
+
+                        Text(
+                            isArabic
+                            ? "الحالة: \(item.isActive == 1 ? "فعال" : "موقوف")"
+                            : "Status: \(item.isActive == 1 ? "Active" : "Inactive")"
+                        )
+                        .font(.system(size: 10))
+                        .foregroundStyle(.gray)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.black.opacity(0.3))
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                }
+            }
+        }
+        .padding(15)
+        .background(Color.white.opacity(0.055))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var messageViews: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if isBusy {
+                ProgressView(isArabic ? "يرجى الانتظار..." : "Please wait...")
+                    .tint(accent)
+            }
+            if !statusMessage.isEmpty {
+                Text(statusMessage)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(accent)
-                    .accessibilityIdentifier("store_status_message")
+                    .accessibilityIdentifier("store_success_message")
             }
-
             if !errorMessage.isEmpty {
                 Text(errorMessage)
                     .font(.system(size: 11, weight: .medium))
@@ -198,241 +420,209 @@ struct StoreView: View {
                     .accessibilityIdentifier("store_error_message")
             }
         }
-        .padding(15)
-        .background(Color.white.opacity(0.055))
-        .clipShape(RoundedRectangle(cornerRadius: 15))
     }
 
-    private var appsHeader: some View {
+    private func panelTitle(_ title: String, icon: String) -> some View {
+        Label(title, systemImage: icon)
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(accent)
+    }
+
+    private func inputField(_ placeholder: String, text: Binding<String>, id: String) -> some View {
+        TextField(placeholder, text: text)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .padding(12)
+            .background(Color.black.opacity(0.38))
+            .clipShape(RoundedRectangle(cornerRadius: 9))
+            .accessibilityIdentifier(id)
+    }
+
+    private func emptyLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11))
+            .foregroundStyle(.gray)
+            .padding(.vertical, 5)
+    }
+
+    private func actionLabel(_ title: String, icon: String) -> some View {
         HStack {
-            Text(isArabic ? "التطبيقات المتاحة" : "AVAILABLE APPS")
-                .font(.system(size: 13, weight: .bold))
-                .tracking(1)
-                .foregroundStyle(accent)
-
-            Spacer()
-
-            Text("\(apps.count)")
-                .font(.system(size: 11, weight: .bold, design: .monospaced))
-                .foregroundStyle(.gray)
-        }
-        .padding(.top, 4)
-    }
-
-    @ViewBuilder
-    private var appList: some View {
-        if isLoading && apps.isEmpty {
-            ProgressView(isArabic ? "جارٍ تحميل المتجر..." : "Loading store...")
-                .tint(accent)
-                .frame(maxWidth: .infinity)
-                .padding(28)
-        } else if apps.isEmpty {
-            VStack(spacing: 9) {
-                Image(systemName: "shippingbox")
-                    .font(.system(size: 30))
-                    .foregroundStyle(.gray)
-
-                Text(isArabic ? "لا توجد تطبيقات منشورة حالياً" : "No apps published yet")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-
-                Text(isArabic ? "اسحب للأسفل لتحديث القائمة." : "Pull down to refresh the list.")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.gray)
+            if isBusy {
+                ProgressView().tint(.black)
+            } else {
+                Image(systemName: icon)
             }
-            .frame(maxWidth: .infinity)
-            .padding(25)
-            .background(Color.white.opacity(0.045))
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .accessibilityIdentifier("store_empty_state")
-        } else {
-            VStack(spacing: 11) {
-                ForEach(apps) { app in
-                    appCard(app)
-                }
-            }
+            Text(title)
         }
-    }
-
-    private func appCard(_ app: StoreAppRecord) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            appIcon(app.iconURL)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(app.name)
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                    .accessibilityIdentifier("store_app_name_\(app.id)")
-
-                Text(isArabic ? "الإصدار \(app.version)" : "Version \(app.version)")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(accent)
-
-                if let description = app.description, !description.isEmpty {
-                    Text(description)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.gray)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if let url = secureIPAURL(app.ipaURL) {
-                    Link(destination: url) {
-                        Label(
-                            isArabic ? "فتح رابط IPA" : "OPEN IPA LINK",
-                            systemImage: "arrow.down.circle.fill"
-                        )
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 9)
-                        .background(accent)
-                        .clipShape(RoundedRectangle(cornerRadius: 9))
-                    }
-                    .accessibilityIdentifier("store_download_\(app.id)")
-                } else {
-                    Text(isArabic ? "رابط التحميل غير صالح" : "Invalid download link")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.orange)
-                }
-            }
-
-            Spacer(minLength: 0)
-        }
+        .font(.system(size: 12, weight: .bold))
+        .foregroundStyle(.black)
+        .frame(maxWidth: .infinity)
         .padding(13)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.055))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(accent.opacity(0.16), lineWidth: 1)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .accessibilityIdentifier("store_app_card_\(app.id)")
+        .background(accent)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
-    @ViewBuilder
-    private func appIcon(_ rawURL: String?) -> some View {
-        if let rawURL, let url = URL(string: rawURL), url.scheme?.lowercased() == "https" {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFill()
-                } else {
-                    iconPlaceholder
-                }
-            }
-            .frame(width: 58, height: 58)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-        } else {
-            iconPlaceholder
+    @MainActor
+    private func login() async {
+        errorMessage = ""
+        statusMessage = ""
+        isBusy = true
+        defer { isBusy = false }
+
+        do {
+            let data = try await send(path: "/owner/apps", method: "GET")
+            let result = try JSONDecoder().decode(OwnerAppsResponse.self, from: data)
+            apps = result.apps
+            isLoggedIn = true
+            statusMessage = isArabic ? "تم تسجيل الدخول." : "Signed in successfully."
+            await loadSubscriptions()
+        } catch {
+            errorMessage = isArabic
+                ? "تعذر الدخول: \(error.localizedDescription)"
+                : "Login failed: \(error.localizedDescription)"
         }
     }
 
-    private var iconPlaceholder: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 12)
-                .fill(accent.opacity(0.12))
-                .frame(width: 58, height: 58)
+    @MainActor
+    private func addApp() async {
+        guard !appName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !appVersion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let ipa = URL(string: ipaURL), ipa.scheme?.lowercased() == "https", ipa.host != nil else {
+            errorMessage = isArabic
+                ? "أدخل الاسم والإصدار ورابط IPA صحيح يبدأ بـ HTTPS."
+                : "Enter the app name, version, and a valid HTTPS IPA URL."
+            return
+        }
 
-            Image(systemName: "app.fill")
-                .font(.system(size: 24))
-                .foregroundStyle(accent)
+        isBusy = true
+        errorMessage = ""
+        statusMessage = ""
+        defer { isBusy = false }
+
+        do {
+            let body: [String: Any] = [
+                "name": appName.trimmingCharacters(in: .whitespacesAndNewlines),
+                "version": appVersion.trimmingCharacters(in: .whitespacesAndNewlines),
+                "description": appDescription,
+                "icon_url": iconURL,
+                "ipa_url": ipaURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            ]
+            _ = try await send(path: "/owner/apps", method: "POST", body: body)
+            appName = ""
+            appVersion = ""
+            appDescription = ""
+            iconURL = ""
+            ipaURL = ""
+            statusMessage = isArabic ? "تم نشر التطبيق في المتجر." : "App published to the store."
+            await loadApps()
+        } catch {
+            errorMessage = isArabic
+                ? "تعذرت إضافة التطبيق: \(error.localizedDescription)"
+                : "Could not add app: \(error.localizedDescription)"
         }
     }
 
-    private var footer: some View {
-        Text(
-            isArabic
-            ? "ملاحظة: تثبيت ملفات IPA يتطلب ملفاً موقعاً بشهادة iOS صالحة."
-            : "Note: IPA installation requires a package signed with a valid iOS certificate."
-        )
-        .font(.system(size: 10))
-        .foregroundStyle(.gray)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 3)
+    @MainActor
+    private func createInvite() async {
+        guard let days = Int(durationDays), (1...3650).contains(days) else {
+            errorMessage = isArabic ? "أدخل مدة من 1 إلى 3650 يوماً." : "Enter a duration from 1 to 3650 days."
+            return
+        }
+
+        isBusy = true
+        errorMessage = ""
+        statusMessage = ""
+        defer { isBusy = false }
+
+        do {
+            let data = try await send(
+                path: "/owner/invites",
+                method: "POST",
+                body: ["duration_days": days]
+            )
+            let result = try JSONDecoder().decode(CreatedInvite.self, from: data)
+            newInviteCode = result.inviteCode
+            statusMessage = isArabic ? "تم إنشاء رمز الدعوة." : "Invite code created."
+            await loadSubscriptions()
+        } catch {
+            errorMessage = isArabic
+                ? "تعذر إنشاء الرمز: \(error.localizedDescription)"
+                : "Could not create code: \(error.localizedDescription)"
+        }
     }
 
-    private func secureIPAURL(_ rawURL: String) -> URL? {
-        guard let url = URL(string: rawURL),
-              url.scheme?.lowercased() == "https",
-              url.host != nil else {
-            return nil
+    @MainActor
+    private func deleteApp(_ app: OwnerApp) async {
+        isBusy = true
+        errorMessage = ""
+        statusMessage = ""
+        defer { isBusy = false }
+
+        do {
+            _ = try await send(path: "/owner/apps/\(app.id)", method: "DELETE")
+            statusMessage = isArabic ? "تم حذف التطبيق." : "App deleted."
+            await loadApps()
+        } catch {
+            errorMessage = error.localizedDescription
         }
-        return url
+    }
+
+    @MainActor
+    private func refreshDashboard() async {
+        await loadApps()
+        await loadSubscriptions()
     }
 
     @MainActor
     private func loadApps() async {
-        guard let url = URL(string: baseURL + "/apps") else { return }
-        isLoading = true
-        errorMessage = ""
-
-        defer { isLoading = false }
-
         do {
-            var request = URLRequest(url: url)
-            request.cachePolicy = .reloadIgnoringLocalCacheData
-            request.timeoutInterval = 20
-
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                throw URLError(.badServerResponse)
-            }
-
-            let result = try JSONDecoder().decode(StoreAppsResponse.self, from: data)
-            apps = result.apps
+            let data = try await send(path: "/owner/apps", method: "GET")
+            apps = try JSONDecoder().decode(OwnerAppsResponse.self, from: data).apps
         } catch {
-            errorMessage = isArabic
-                ? "تعذر تحميل المتجر. تحقق من اتصال الإنترنت والخادم."
-                : "Could not load the store. Check your internet connection and server."
+            errorMessage = error.localizedDescription
         }
     }
 
     @MainActor
-    private func redeemSubscription() async {
-        guard let url = URL(string: baseURL + "/subscribe/redeem") else { return }
-
-        isRedeeming = true
-        errorMessage = ""
-        infoMessage = ""
-
-        defer { isRedeeming = false }
-
+    private func loadSubscriptions() async {
         do {
-            var request = URLRequest(url: url)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.timeoutInterval = 20
-            request.httpBody = try JSONSerialization.data(withJSONObject: [
-                "code": inviteCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
-                "device_id": deviceID
-            ])
-
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse else {
-                throw URLError(.badServerResponse)
-            }
-
-            guard (200...299).contains(http.statusCode) else {
-                let apiError = try? JSONDecoder().decode(StoreAPIError.self, from: data)
-                throw StoreViewError.message(apiError?.error ?? "HTTP \(http.statusCode)")
-            }
-
-            let activation = try JSONDecoder().decode(SubscriptionActivation.self, from: data)
-            savedExpiresAt = activation.expiresAt
-            savedDuration = activation.durationDays
-            inviteCode = ""
-            infoMessage = isArabic
-                ? "تم تفعيل الاشتراك بنجاح."
-                : "Subscription activated successfully."
-        } catch StoreViewError.message(let message) {
-            errorMessage = isArabic ? "تعذر التفعيل: \(message)" : "Activation failed: \(message)"
+            let data = try await send(path: "/owner/subscriptions", method: "GET")
+            subscriptions = try JSONDecoder().decode(OwnerSubscriptionsResponse.self, from: data).subscriptions
         } catch {
-            errorMessage = isArabic
-                ? "تعذر الاتصال بالخادم. حاول مرة أخرى."
-                : "Could not connect to the server. Please try again."
+            errorMessage = error.localizedDescription
         }
     }
-}
 
-private enum StoreViewError: Error {
-    case message(String)
+    private func send(path: String, method: String, body: [String: Any]? = nil) async throws -> Data {
+        guard let url = URL(string: baseURL + path) else {
+            throw URLError(.badURL)
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = 25
+        request.setValue("Bearer \(ownerToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        if let body {
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw URLError(.badServerResponse)
+        }
+
+        guard (200...299).contains(http.statusCode) else {
+            let apiError = try? JSONDecoder().decode(OwnerAPIError.self, from: data)
+            let message = apiError?.error ?? "HTTP \(http.statusCode)"
+            throw NSError(
+                domain: "ALMASIHStore",
+                code: http.statusCode,
+                userInfo: [NSLocalizedDescriptionKey: message]
+            )
+        }
+
+        return data
+    }
 }
