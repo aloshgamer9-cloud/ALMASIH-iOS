@@ -148,10 +148,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0-build44-${{ github.run_number }}
-          name: ALMASIH v1.1.0 (Build 44)
+          tag_name: v1.2.0-build45-${{ github.run_number }}
+          name: ALMASIH v1.2.0 (Build 45)
           body: |
-            ALMASIH iOS — Build 44
+            ALMASIH iOS — Build 45
 
             This release contains the unsigned IPA package.
             The IPA must be signed with a valid iOS signing certificate before installation.
