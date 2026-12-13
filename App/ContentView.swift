@@ -58,6 +58,8 @@ struct ContentView: View {
                         )
                     case 5:
                         SettingsView()
+                    case 6:
+                        StoreView(isArabic: isArabic)
                     default:
                         homeContent
                     }
