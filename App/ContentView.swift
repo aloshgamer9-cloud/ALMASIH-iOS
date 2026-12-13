@@ -29,7 +29,8 @@ struct ContentView: View {
             ("Monitor", "waveform.path"),
             ("Tools", "wrench.and.screwdriver"),
             ("Diagnostics", "stethoscope"),
-            ("Settings", "gearshape")
+            ("Settings", "gearshape"),
+            ("Store", "storefront")
         ]
     }
 
