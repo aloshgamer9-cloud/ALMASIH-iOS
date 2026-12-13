@@ -17,6 +17,7 @@ struct StoreHomeView: View {
     @State private var selectedCategory = "all"
     @State private var favorites: Set<String> = []
     @State private var selectedItem: ALMASIHStoreItem?
+    @State private var selectedStoreSection = "store"
 
     private let accent = Color(red: 0.12, green: 0.88, blue: 0.42)
     private let background = Color(red: 0.025, green: 0.035, blue: 0.03)
@@ -122,24 +123,36 @@ struct StoreHomeView: View {
         ZStack {
             background.ignoresSafeArea()
 
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 20) {
-                    storeHeader
-                    searchBar
-                    heroCard
-                    categorySection
+            VStack(spacing: 0) {
+                storeSectionSwitcher
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
 
-                    if selectedCategory == "all" && searchText.isEmpty {
-                        featuredSection
+                if selectedStoreSection == "apps" {
+                    AppCenterView(isArabic: isArabic)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView(showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 20) {
+                            storeHeader
+                            searchBar
+                            heroCard
+                            categorySection
+
+                            if selectedCategory == "all" && searchText.isEmpty {
+                                featuredSection
+                            }
+
+                            catalogSection
+                            developerNotice
+                            footer
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 24)
                     }
-
-                    catalogSection
-                    developerNotice
-                    footer
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
             }
         }
         .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
@@ -153,6 +166,42 @@ struct StoreHomeView: View {
                 onToggleFavorite: { toggleFavorite(item) }
             )
         }
+    }
+
+    private var storeSectionSwitcher: some View {
+        HStack(spacing: 8) {
+            storeSectionButton(
+                title: isArabic ? "المتجر" : "STORE",
+                icon: "bag",
+                section: "store"
+            )
+            storeSectionButton(
+                title: isArabic ? "تطبيقاتي" : "MY APPS",
+                icon: "square.grid.2x2",
+                section: "apps"
+            )
+        }
+        .padding(5)
+        .background(Color.white.opacity(0.06))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func storeSectionButton(title: String, icon: String, section: String) -> some View {
+        let isSelected = selectedStoreSection == section
+
+        return Button {
+            selectedStoreSection = section
+        } label: {
+            Label(title, systemImage: icon)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(isSelected ? .black : .white.opacity(0.8))
+                .frame(maxWidth: .infinity)
+                .frame(height: 40)
+                .background(isSelected ? accent : Color.clear)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("store_section_\\(section)")
     }
 
     private var storeHeader: some View {
