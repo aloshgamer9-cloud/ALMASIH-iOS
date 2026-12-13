@@ -105,7 +105,7 @@ struct ContentView: View {
                 .tracking(2)
                 .foregroundStyle(.gray)
 
-                Text("VERSION 1.1.0 • BUILD 44")
+                Text("VERSION 1.2.0 • BUILD 45")
                     .font(.system(
                         size: 8,
                         weight: .bold,
