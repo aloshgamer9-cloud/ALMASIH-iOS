@@ -21,7 +21,8 @@ struct ContentView: View {
             ("المراقبة", "waveform.path"),
             ("الأدوات", "wrench.and.screwdriver"),
             ("التشخيص", "stethoscope"),
-            ("الإعدادات", "gearshape")
+            ("الإعدادات", "gearshape"),
+            ("المتجر", "storefront")
         ] : [
             ("Home", "house"),
             ("Modules", "square.grid.2x2"),
