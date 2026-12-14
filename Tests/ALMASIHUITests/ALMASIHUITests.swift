@@ -8,6 +8,7 @@ final class ALMASIUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments.append("--ui-testing")
+        app.launchEnvironment["ALMASIH_UI_TESTING"] = "1"
         app.launch()
     }
 
