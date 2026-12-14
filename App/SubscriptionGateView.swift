@@ -59,6 +59,16 @@ struct SubscriptionGateView: View {
             }
         }
         .task {
+            #if DEBUG
+            // UI automation only: keep simulator tests independent of live subscription data.
+            // This bypass is excluded from Release builds and cannot authorize production users.
+            if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
+                isAuthorized = true
+                hasCheckedOnce = true
+                return
+            }
+            #endif
+
             if deviceID.isEmpty {
                 deviceID = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
             }
