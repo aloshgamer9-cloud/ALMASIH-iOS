@@ -4,7 +4,7 @@ import SwiftUI
 struct ALMASIHApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            SubscriptionGateView()
                 .preferredColorScheme(.dark)
         }
     }
