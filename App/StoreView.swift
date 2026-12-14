@@ -81,6 +81,9 @@ struct StoreView: View {
     @State private var isBusy = false
     @State private var apps: [OwnerApp] = []
     @State private var subscriptions: [OwnerSubscription] = []
+    @State private var subscriptionDurationDrafts: [String: String] = [:]
+    @State private var pendingSubscriptionAction: OwnerSubscription?
+    @State private var showSubscriptionConfirmation = false
     @State private var editingAppID: String?
     @State private var appName = ""
     @State private var appVersion = ""
@@ -748,7 +751,7 @@ struct StoreView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 panelTitle(
-                    isArabic ? "الاشتراكات" : "SUBSCRIPTIONS",
+                    isArabic ? "إدارة الاشتراكات" : "SUBSCRIPTION MANAGEMENT",
                     icon: "person.badge.key.fill"
                 )
                 Spacer()
@@ -765,34 +768,110 @@ struct StoreView: View {
                 emptyLabel(isArabic ? "لا توجد رموز اشتراك." : "No subscription codes.")
             } else {
                 ForEach(subscriptions) { item in
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(item.inviteCode)
-                            .font(.system(size: 12, weight: .heavy, design: .monospaced))
-                            .foregroundStyle(accent)
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack {
+                            Text(item.inviteCode)
+                                .font(.system(size: 12, weight: .heavy, design: .monospaced))
+                                .foregroundStyle(accent)
+                                .textSelection(.enabled)
+                            Spacer()
+                            Text(item.isActive == 1
+                                 ? (isArabic ? "فعال" : "ACTIVE")
+                                 : (isArabic ? "موقوف" : "INACTIVE"))
+                                .font(.system(size: 9, weight: .heavy))
+                                .foregroundStyle(item.isActive == 1 ? accent : .orange)
+                        }
+
+                        Text(isArabic
+                             ? "المدة الحالية: \(item.durationDays) يوم"
+                             : "Current duration: \(item.durationDays) days")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white)
+
+                        Text(isArabic
+                             ? "الانتهاء: \(item.expiresAt ?? "لم يُفعّل بعد")"
+                             : "Expires: \(item.expiresAt ?? "Not activated")")
+                            .font(.system(size: 9))
+                            .foregroundStyle(.gray)
                             .textSelection(.enabled)
 
-                        Text(
-                            isArabic
-                            ? "المدة: \(item.durationDays) يوم"
-                            : "Duration: \(item.durationDays) days"
-                        )
-                        .font(.system(size: 10))
-                        .foregroundStyle(.white)
+                        HStack(spacing: 8) {
+                            TextField(
+                                isArabic ? "المدة بالأيام" : "Duration in days",
+                                text: Binding(
+                                    get: { subscriptionDurationDrafts[item.id] ?? String(item.durationDays) },
+                                    set: { subscriptionDurationDrafts[item.id] = $0 }
+                                )
+                            )
+                            .keyboardType(.numberPad)
+                            .padding(10)
+                            .background(Color.black.opacity(0.4))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
 
-                        Text(
-                            isArabic
-                            ? "الحالة: \(item.isActive == 1 ? "فعال" : "موقوف")"
-                            : "Status: \(item.isActive == 1 ? "Active" : "Inactive")"
-                        )
-                        .font(.system(size: 10))
-                        .foregroundStyle(.gray)
+                            Button {
+                                let value = Int(subscriptionDurationDrafts[item.id] ?? String(item.durationDays))
+                                Task { await updateSubscription(item, durationDays: value, isActive: nil) }
+                            } label: {
+                                Image(systemName: "calendar.badge.clock")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(.black)
+                                    .padding(11)
+                                    .background(accent)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                            }
+                            .accessibilityLabel(isArabic ? "حفظ مدة الاشتراك" : "Save subscription duration")
+                        }
+
+                        Button {
+                            pendingSubscriptionAction = item
+                            showSubscriptionConfirmation = true
+                        } label: {
+                            Label(
+                                item.isActive == 1
+                                    ? (isArabic ? "إيقاف الاشتراك" : "CANCEL SUBSCRIPTION")
+                                    : (isArabic ? "إعادة تفعيل الاشتراك" : "REACTIVATE SUBSCRIPTION"),
+                                systemImage: item.isActive == 1 ? "pause.circle.fill" : "play.circle.fill"
+                            )
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(item.isActive == 1 ? .orange : accent)
+                            .frame(maxWidth: .infinity)
+                            .padding(10)
+                            .background(Color.white.opacity(0.045))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("store_subscription_toggle_\(item.id)")
                     }
-                    .padding(10)
+                    .padding(11)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.black.opacity(0.3))
                     .clipShape(RoundedRectangle(cornerRadius: 9))
                 }
             }
+        }
+        .confirmationDialog(
+            isArabic ? "تأكيد تغيير حالة الاشتراك" : "Confirm subscription status change",
+            isPresented: $showSubscriptionConfirmation,
+            titleVisibility: .visible
+        ) {
+            if let item = pendingSubscriptionAction {
+                Button(isArabic ? "تأكيد" : "Confirm") {
+                    Task {
+                        await updateSubscription(
+                            item,
+                            durationDays: nil,
+                            isActive: item.isActive != 1
+                        )
+                    }
+                }
+                Button(isArabic ? "إلغاء" : "Cancel", role: .cancel) {
+                    pendingSubscriptionAction = nil
+                }
+            }
+        } message: {
+            Text(isArabic
+                 ? "سيتم تطبيق التغيير على الاشتراك في قاعدة بيانات الخادم."
+                 : "This change will be applied to the subscription on the server.")
         }
         .padding(15)
         .background(Color.white.opacity(0.055))
@@ -1139,6 +1218,49 @@ struct StoreView: View {
             apps = try JSONDecoder().decode(OwnerAppsResponse.self, from: data).apps
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func updateSubscription(
+        _ item: OwnerSubscription,
+        durationDays: Int?,
+        isActive: Bool?
+    ) async {
+        if let durationDays, !(1...3650).contains(durationDays) {
+            errorMessage = isArabic
+                ? "أدخل مدة من يوم واحد إلى 3650 يوماً."
+                : "Enter a duration from 1 to 3650 days."
+            return
+        }
+
+        var body: [String: Any] = [:]
+        if let durationDays { body["duration_days"] = durationDays }
+        if let isActive { body["is_active"] = isActive }
+
+        isBusy = true
+        errorMessage = ""
+        statusMessage = ""
+        defer { isBusy = false }
+
+        do {
+            _ = try await send(
+                path: "/owner/subscriptions/\(item.id)",
+                method: "PUT",
+                body: body
+            )
+            if let durationDays {
+                subscriptionDurationDrafts[item.id] = String(durationDays)
+            }
+            pendingSubscriptionAction = nil
+            statusMessage = isArabic
+                ? "تم تحديث الاشتراك بنجاح."
+                : "Subscription updated successfully."
+            await loadSubscriptions()
+        } catch {
+            errorMessage = isArabic
+                ? "تعذر تحديث الاشتراك: \(error.localizedDescription)"
+                : "Could not update subscription: \(error.localizedDescription)"
         }
     }
 
