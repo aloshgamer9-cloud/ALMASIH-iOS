@@ -361,6 +361,76 @@ $("apps").onclick=async e=>{const id=e.target?.dataset?.delete;if(!id)return;if(
         }
       }
 
+      const subscriptionMatch = path.match(/^\/owner\/subscriptions\/([a-f0-9-]{36})$/i);
+      if (request.method === "PUT" && subscriptionMatch) {
+        let body;
+        try {
+          body = await readJson(request);
+        } catch (error) {
+          return json({ error: error.message }, 400);
+        }
+
+        const current = await env.DB.prepare(
+          "SELECT id, duration_days, expires_at, is_active FROM subscriptions WHERE id = ?"
+        ).bind(subscriptionMatch[1]).first();
+        if (!current) return json({ error: "Subscription not found" }, 404);
+
+        const duration = body.duration_days === undefined
+          ? Number(current.duration_days)
+          : Number(body.duration_days);
+        const active = body.is_active === undefined
+          ? Number(current.is_active)
+          : (body.is_active === true || body.is_active === 1 ? 1 :
+             (body.is_active === false || body.is_active === 0 ? 0 : -1));
+
+        if (!Number.isInteger(duration) || duration < 1 || duration > 3650 || ![0, 1].includes(active)) {
+          return json({ error: "Provide duration_days from 1 to 3650 and is_active as true or false" }, 400);
+        }
+
+        let expiresAt = current.expires_at;
+        if (body.expires_at !== undefined) {
+          if (body.expires_at === null || body.expires_at === "") {
+            expiresAt = null;
+          } else {
+            const parsed = new Date(body.expires_at);
+            if (!Number.isFinite(parsed.getTime())) {
+              return json({ error: "expires_at must be a valid date or null" }, 400);
+            }
+            expiresAt = parsed.toISOString();
+          }
+        } else if (duration !== Number(current.duration_days) && current.expires_at) {
+          const redemption = await env.DB.prepare(
+            "SELECT activated_at FROM redemptions WHERE subscription_id = ?"
+          ).bind(subscriptionMatch[1]).first();
+          if (redemption?.activated_at) {
+            const activatedAt = new Date(redemption.activated_at);
+            expiresAt = new Date(activatedAt.getTime() + duration * 86400000).toISOString();
+          }
+        }
+
+        try {
+          await env.DB.prepare(
+            "UPDATE subscriptions SET duration_days = ?, is_active = ?, expires_at = ? WHERE id = ?"
+          ).bind(duration, active, expiresAt, subscriptionMatch[1]).run();
+
+          if (expiresAt) {
+            await env.DB.prepare(
+              "UPDATE redemptions SET expires_at = ? WHERE subscription_id = ?"
+            ).bind(expiresAt, subscriptionMatch[1]).run();
+          }
+
+          return json({
+            status: "updated",
+            id: subscriptionMatch[1],
+            duration_days: duration,
+            is_active: active,
+            expires_at: expiresAt
+          });
+        } catch {
+          return json({ error: "Could not update subscription" }, 500);
+        }
+      }
+
       if (request.method === "POST" && path === "/owner/apps") {
         let body;
         try {
