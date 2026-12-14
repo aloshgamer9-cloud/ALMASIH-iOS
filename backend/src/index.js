@@ -175,6 +175,29 @@ export default {
       }
     }
 
+    if (request.method === "GET" && path === "/subscribe/status") {
+      if (!env.DB) return json({ error: "D1 binding DB is missing" }, 500);
+      const deviceId = new URL(request.url).searchParams.get("device_id")?.trim() || "";
+      if (!validText(deviceId, 128)) {
+        return json({ error: "A valid device_id is required" }, 400);
+      }
+      try {
+        const record = await env.DB.prepare(
+          "SELECT s.is_active, r.expires_at FROM redemptions r JOIN subscriptions s ON s.id = r.subscription_id WHERE r.device_id = ? ORDER BY r.activated_at DESC LIMIT 1"
+        ).bind(deviceId).first();
+        if (!record) return json({ active: false, status: "not_found" });
+        const expiry = new Date(record.expires_at);
+        const active = record.is_active === 1 && Number.isFinite(expiry.getTime()) && expiry.getTime() > Date.now();
+        return json({
+          active,
+          status: active ? "active" : (record.is_active !== 1 ? "cancelled" : "expired"),
+          expires_at: record.expires_at
+        });
+      } catch {
+        return json({ error: "Could not check subscription status" }, 500);
+      }
+    }
+
     if (request.method === "GET" && path === "/owner") {
       const html = String.raw`<!doctype html>
 <html lang="ar" dir="rtl">
