@@ -73,7 +73,14 @@ struct ContentView: View {
         }
         .onAppear {
             startNetworkMonitoring()
+            #if DEBUG
+            let isUITesting =
+                ProcessInfo.processInfo.arguments.contains("--ui-testing") ||
+                ProcessInfo.processInfo.environment["ALMASIH_UI_TESTING"] == "1"
+            showingDeveloperWelcome = !isUITesting
+            #else
             showingDeveloperWelcome = true
+            #endif
         }
         .onDisappear {
             stopNetworkMonitoring()
