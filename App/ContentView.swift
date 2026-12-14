@@ -5,6 +5,7 @@ import UIKit
 struct ContentView: View {
     @AppStorage("appLanguage") private var appLanguage = "ar"
     @State private var selectedTab = 0
+    @State private var showingDeveloperWelcome = false
     @State private var isNetworkConnected = false
     @State private var networkMonitor: NWPathMonitor?
 
@@ -65,8 +66,14 @@ struct ContentView: View {
             isArabic ? .rightToLeft : .leftToRight
         )
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showingDeveloperWelcome) {
+            DeveloperWelcomeView(isArabic: isArabic)
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+        }
         .onAppear {
             startNetworkMonitoring()
+            showingDeveloperWelcome = true
         }
         .onDisappear {
             stopNetworkMonitoring()
@@ -130,8 +137,9 @@ struct ContentView: View {
         return isNetworkConnected ? "NETWORK CONNECTED" : "OFFLINE"
     }
 
+    // The Home tab is intentionally kept clear as requested.
     private var homeContent: some View {
-        AppCenterView(isArabic: isArabic)
+        Color.clear
     }
 
     private var bottomNavigation: some View {
@@ -450,5 +458,93 @@ struct SystemDiagnosticsView: View {
         )
 
         hasRun = true
+    }
+}
+
+private struct DeveloperWelcomeView: View {
+    let isArabic: Bool
+
+    @Environment(\.dismiss) private var dismiss
+
+    private let gold = Color(red: 0.78, green: 0.62, blue: 0.30)
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.025, green: 0.025, blue: 0.03)
+                .ignoresSafeArea()
+
+            VStack(spacing: 18) {
+                ZStack {
+                    Circle()
+                        .fill(gold.opacity(0.13))
+                        .frame(width: 76, height: 76)
+                    Text("☦︎")
+                        .font(.system(size: 42, weight: .medium))
+                        .foregroundStyle(gold)
+                }
+
+                VStack(spacing: 6) {
+                    Text(isArabic ? "أهلاً بك في ALMASIH" : "WELCOME TO ALMASIH")
+                        .font(.system(size: 19, weight: .heavy))
+                        .foregroundStyle(.white)
+
+                    Text(isArabic ? "تواصل مع المطوّر علي قاسم (Sheen)" : "CONNECT WITH DEVELOPER ALI QASSIM (SHEEN)")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.gray)
+                        .multilineTextAlignment(.center)
+                }
+
+                HStack(spacing: 16) {
+                    socialLink(
+                        title: "Instagram",
+                        icon: "camera.fill",
+                        url: "https://www.instagram.com/0de.z?evlk=enJoaDE5ajUzanV4&utm_source=qr"
+                    )
+                    socialLink(
+                        title: "WhatsApp",
+                        icon: "message.fill",
+                        url: "https://wa.me/_0de?s=p"
+                    )
+                    socialLink(
+                        title: "Telegram",
+                        icon: "paperplane.fill",
+                        url: "https://t.me/zye0p"
+                    )
+                }
+
+                Button {
+                    dismiss()
+                } label: {
+                    Text(isArabic ? "الدخول إلى التطبيق" : "ENTER APP")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(gold)
+                        .clipShape(RoundedRectangle(cornerRadius: 13))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(24)
+        }
+        .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
+        .preferredColorScheme(.dark)
+    }
+
+    private func socialLink(title: String, icon: String, url: String) -> some View {
+        Link(destination: URL(string: url)!) {
+            VStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(gold)
+                    .frame(width: 54, height: 54)
+                    .background(gold.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                Text(title)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            .frame(maxWidth: .infinity)
+        }
     }
 }
