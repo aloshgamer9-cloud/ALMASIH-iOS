@@ -62,7 +62,7 @@ struct SubscriptionGateView: View {
             #if DEBUG
             // UI automation only: keep simulator tests independent of live subscription data.
             // This bypass is excluded from Release builds and cannot authorize production users.
-            if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
+            if ProcessInfo.processInfo.arguments.contains("--ui-testing") || ProcessInfo.processInfo.environment["ALMASIH_UI_TESTING"] == "1" {
                 isAuthorized = true
                 hasCheckedOnce = true
                 return
