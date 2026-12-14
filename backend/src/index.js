@@ -225,13 +225,29 @@ async function loadApps(){
  const d=await api("/owner/apps");$("apps").innerHTML=(d.apps||[]).map(a=>'<div class="item"><b>'+esc(a.name)+'</b> · '+esc(a.version)+'<p class="muted">'+esc(a.description)+'</p><p class="muted">رابط IPA: '+esc(a.ipa_url)+'</p><button class="danger" data-delete="'+esc(a.id)+'">حذف التطبيق</button></div>').join("")||'<p class="muted">لا توجد تطبيقات.</p>';
 }
 async function loadSubs(){
- const d=await api("/owner/subscriptions");$("subs").innerHTML=(d.subscriptions||[]).map(s=>'<div class="item"><b>'+esc(s.invite_code)+'</b><p class="muted">المدة: '+esc(s.duration_days)+' يوم · الحالة: '+(s.is_active===1?"فعال":"موقوف")+'</p><p class="muted">تاريخ الانتهاء: '+esc(s.expires_at||"لم يُفعّل بعد")+'</p></div>').join("")||'<p class="muted">لا توجد اشتراكات.</p>';
+ const d=await api("/owner/subscriptions");$("subs").innerHTML=(d.subscriptions||[]).map(s=>'<div class="item"><b>'+esc(s.invite_code)+'</b><p class="muted">المدة: '+esc(s.duration_days)+' يوم · الحالة: '+(s.is_active===1?"فعال":"موقوف")+'</p><p class="muted">تاريخ الانتهاء: '+esc(s.expires_at||"لم يُفعّل بعد")+'</p><label>تعديل المدة بالأيام</label><input type="number" min="1" max="3650" value="'+esc(s.duration_days)+'" data-duration="'+esc(s.id)+'"><button data-save-sub="'+esc(s.id)+'">حفظ المدة</button><button class="'+(s.is_active===1?"danger":"secondary")+'" data-toggle-sub="'+esc(s.id)+'" data-active="'+(s.is_active===1?"1":"0")+'">'+(s.is_active===1?"إيقاف الاشتراك":"إعادة تفعيل الاشتراك")+'</button></div>').join("")||'<p class="muted">لا توجد اشتراكات.</p>';
 }
 $("createInvite").onclick=async()=>{try{const d=await api("/owner/invites","POST",{duration_days:Number($("days").value||30)});$("newInvite").textContent="رمز الدعوة: "+d.invite_code+" · "+d.duration_days+" يوم";await loadSubs()}catch(e){status(e.message)}};
 $("addApp").onclick=async()=>{try{await api("/owner/apps","POST",{name:$("appName").value,version:$("appVersion").value,description:$("appDescription").value,icon_url:$("iconUrl").value,ipa_url:$("ipaUrl").value});status("تمت إضافة بيانات التطبيق.");$("appName").value="";$("appVersion").value="";$("appDescription").value="";$("iconUrl").value="";$("ipaUrl").value="";await loadApps()}catch(e){status(e.message)}};
 $("refreshApps").onclick=()=>loadApps().catch(e=>status(e.message));
 $("refreshSubs").onclick=()=>loadSubs().catch(e=>status(e.message));
 $("apps").onclick=async e=>{const id=e.target?.dataset?.delete;if(!id)return;if(!confirm("حذف هذا التطبيق من قائمة المتجر؟"))return;try{await api("/owner/apps/"+id,"DELETE");await loadApps();status("تم حذف التطبيق.")}catch(err){status(err.message)}};
+$("subs").onclick=async e=>{
+ const saveId=e.target?.dataset?.saveSub;
+ const toggleId=e.target?.dataset?.toggleSub;
+ if(saveId){
+  const field=$("subs").querySelector('[data-duration="'+saveId+'"]');
+  const days=Number(field?.value);
+  if(!Number.isInteger(days)||days<1||days>3650){status("أدخل مدة من 1 إلى 3650 يوماً.");return}
+  if(!confirm("تأكيد تعديل مدة هذا الاشتراك؟"))return;
+  try{await api("/owner/subscriptions/"+saveId,"PUT",{duration_days:days});await loadSubs();status("تم تحديث مدة الاشتراك.")}catch(err){status(err.message)}
+ }
+ if(toggleId){
+  const active=e.target.dataset.active==="1";
+  if(!confirm(active?"تأكيد إيقاف الاشتراك؟":"تأكيد إعادة تفعيل الاشتراك؟"))return;
+  try{await api("/owner/subscriptions/"+toggleId,"PUT",{is_active:!active});await loadSubs();status("تم تحديث حالة الاشتراك.")}catch(err){status(err.message)}
+ }
+};
 </script></body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
