@@ -246,4 +246,17 @@ final class ALMASIUITests: XCTestCase {
             "Diagnostics title was not found in either language"
         )
     }
+
+    func testSHEEENPanelShowsTitleAndRoomNoteField() {
+        let modulesTab = app.buttons["tab_1"]
+        XCTAssertTrue(modulesTab.waitForExistence(timeout: 15))
+        modulesTab.tap()
+
+        let sheeen = app.buttons["module_button_5"]
+        XCTAssertTrue(sheeen.waitForExistence(timeout: 15))
+        sheeen.tap()
+
+        XCTAssertTrue(app.staticTexts["SHEEEN MODULE"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.textFields["sheeen_room_note"].waitForExistence(timeout: 15))
+    }
 }
