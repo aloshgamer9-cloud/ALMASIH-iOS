@@ -77,6 +77,7 @@ struct StoreView: View {
     @State private var selectedDetailApp: OwnerApp?
     @State private var catalogSearch = ""
     @State private var selectedCategory = "all"
+    @AppStorage("almasih_store_favorite_app_ids") private var favoriteAppIDsStorage = ""
     @State private var catalogBusy = false
     @State private var catalogError = ""
     @State private var isLoggedIn = false
@@ -225,6 +226,7 @@ struct StoreView: View {
                     categoryChip("games", isArabic ? "الألعاب" : "GAMES")
                     categoryChip("tools", isArabic ? "الأدوات" : "TOOLS")
                     categoryChip("other", isArabic ? "أخرى" : "OTHER")
+                    categoryChip("favorites", isArabic ? "المفضلة" : "FAVORITES")
                 }
             }
 
@@ -322,10 +324,21 @@ struct StoreView: View {
                 app.name.localizedCaseInsensitiveContains(query) ||
                 (app.description ?? "").localizedCaseInsensitiveContains(query)
             let category = categoryFor(app)
-            return matchesSearch && (selectedCategory == "all" || selectedCategory == category)
+            let matchesCategory = selectedCategory == "all" || selectedCategory == category
+            let matchesFavorites = selectedCategory != "favorites" || favoriteAppIDs.contains(app.id)
+            return matchesSearch && matchesCategory && matchesFavorites
         }
     }
 
+    private var favoriteAppIDs: Set<String> {
+        Set(favoriteAppIDsStorage.split(separator: ",").map(String.init))
+    }
+
+    private func toggleFavorite(_ app: OwnerApp) {
+        var ids = favoriteAppIDs
+        if ids.contains(app.id) { ids.remove(app.id) } else { ids.insert(app.id) }
+        favoriteAppIDsStorage = ids.sorted().joined(separator: ",")
+    }
     private func categoryFor(_ app: OwnerApp) -> String {
         let text = (app.name + " " + (app.description ?? "")).lowercased()
         if ["telegram", "whatsapp", "instagram", "facebook", "messenger", "snapchat", "discord", "signal", "تواصل", "مراسلة", "دردشة"].contains(where: { text.contains($0) }) {
@@ -347,7 +360,12 @@ struct StoreView: View {
         Button {
             selectedCategory = key
         } label: {
-            Text(title)
+            HStack(spacing: 5) {
+                if key == "favorites" {
+                    Image(systemName: "heart.fill").font(.system(size: 8, weight: .bold))
+                }
+                Text(title)
+            }
                 .font(.system(size: 9, weight: .heavy))
                 .foregroundStyle(selectedCategory == key ? .black : accent)
                 .padding(.horizontal, 13)
@@ -376,9 +394,19 @@ struct StoreView: View {
                         .foregroundStyle(.gray)
                 }
                 Spacer()
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(accent)
+                Button {
+                    toggleFavorite(app)
+                } label: {
+                    Image(systemName: favoriteAppIDs.contains(app.id) ? "heart.fill" : "heart")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(favoriteAppIDs.contains(app.id) ? accent : .gray)
+                        .padding(9)
+                        .background(accent.opacity(0.08))
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(favoriteAppIDs.contains(app.id) ? (isArabic ? "إزالة من المفضلة" : "Remove from favorites") : (isArabic ? "إضافة إلى المفضلة" : "Add to favorites"))
+                .accessibilityIdentifier("store_favorite_\(app.id)")
             }
             if let description = app.description, !description.isEmpty {
                 Text(description)
