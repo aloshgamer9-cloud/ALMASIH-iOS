@@ -55,7 +55,9 @@ final class ALMASIUITests: XCTestCase {
         app.buttons["store_owner_access"].tap()
 
         XCTAssertTrue(
-            app.buttons["store_owner_login"].waitForExistence(timeout: 15),
+            app.descendants(matching: .any)
+                .matching(identifier: "store_owner_login").firstMatch
+                .waitForExistence(timeout: 15),
             "Owner login action was not found"
         )
         XCTAssertTrue(app.secureTextFields["store_owner_token"].exists)
