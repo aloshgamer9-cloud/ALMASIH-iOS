@@ -131,6 +131,13 @@ struct StoreView: View {
             }
             .padding(16)
         }
+        .refreshable {
+            if !isLoggedIn && !showOwnerLogin {
+                await loadPublicCatalog()
+            } else if isLoggedIn {
+                await refreshDashboard()
+            }
+        }
         .background(Color(red: 0.035, green: 0.03, blue: 0.025))
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
