@@ -30,7 +30,7 @@ struct HomeDashboardView: View {
                 HStack {
                     sectionHeading(isArabic ? "استكشف المتجر" : "EXPLORE STORE")
                     Spacer()
-                    Button { openStore(item.3) } {
+                    Button { openStore("all") } {
                         HStack(spacing: 5) {
                             Text(isArabic ? "عرض الكل" : "VIEW ALL")
                             Image(systemName: isArabic ? "arrow.left" : "arrow.right")
@@ -43,7 +43,7 @@ struct HomeDashboardView: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 11) {
                     ForEach(0..<categories.count, id: \.self) { index in
                         let item = categories[index]
-                        Button { openStore("all") } {
+                        Button { openStore(item.3) } {
                             HStack(spacing: 11) {
                                 Image(systemName: item.0)
                                     .font(.system(size: 19, weight: .semibold))
@@ -93,7 +93,7 @@ struct HomeDashboardView: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    Button(action: openStore) {
+                    Button { openStore("all") } {
                         HStack {
                             Text(isArabic ? "الدخول إلى المتجر" : "OPEN STORE")
                             Spacer()
