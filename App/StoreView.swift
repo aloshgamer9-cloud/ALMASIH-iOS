@@ -69,6 +69,7 @@ private struct OwnerAPIError: Decodable {
 
 struct StoreView: View {
     let isArabic: Bool
+    let initialCategory: String = "all"
 
     @State private var ownerToken = ""
     @State private var showOwnerLogin = false
@@ -147,6 +148,9 @@ struct StoreView: View {
                     ? "تعذر اختيار الملف: \(error.localizedDescription)"
                     : "Could not select file: \(error.localizedDescription)"
             }
+        }
+        .onAppear {
+            selectedCategory = initialCategory
         }
         .task {
             if !isLoggedIn && !showOwnerLogin {
