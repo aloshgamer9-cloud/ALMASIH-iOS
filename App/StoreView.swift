@@ -325,6 +325,7 @@ struct StoreView: View {
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("store_category_\(key)")
     }
 
     private func publicAppCard(_ app: OwnerApp) -> some View {
