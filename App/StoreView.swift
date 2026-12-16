@@ -198,6 +198,7 @@ struct StoreView: View {
                     .font(.system(size: 12))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .accessibilityIdentifier("store_catalog_search")
                 if !catalogSearch.isEmpty {
                     Button { catalogSearch = "" } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.gray)
@@ -224,6 +225,9 @@ struct StoreView: View {
                 Label(isArabic ? "التطبيقات المتاحة" : "AVAILABLE APPS", systemImage: "square.grid.2x2.fill")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(accent)
+                Text(isArabic ? "\(visibleCatalogApps.count) تطبيق" : "\(visibleCatalogApps.count) APPS")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.gray)
                 Spacer()
                 Button {
                     Task { await loadPublicCatalog() }
@@ -259,9 +263,24 @@ struct StoreView: View {
             } else if visibleCatalogApps.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "square.stack.3d.up").font(.system(size: 25)).foregroundStyle(accent)
-                    Text(isArabic ? "لا توجد تطبيقات ضمن هذا القسم حالياً." : "No apps in this category yet.")
+                    Text(isArabic ? "ما لكينا تطبيقات تطابق بحثك بهذا القسم." : "No apps match your search in this category.")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.gray)
+                        .multilineTextAlignment(.center)
+                    Button {
+                        catalogSearch = ""
+                        selectedCategory = "all"
+                    } label: {
+                        Text(isArabic ? "عرض كل التطبيقات" : "SHOW ALL APPS")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .background(accent)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("store_show_all_apps")
                 }
                 .frame(maxWidth: .infinity)
                 .padding(24)
