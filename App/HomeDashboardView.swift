@@ -154,7 +154,7 @@ struct HomeDashboardView: View {
                 .font(.system(size: 10))
                 .foregroundStyle(.white.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
-            Button(action: openStore) {
+            Button { openStore("all") } {
                 HStack(spacing: 8) {
                     Image(systemName: "sparkle.magnifyingglass")
                     Text(isArabic ? "ابدأ الاستكشاف" : "START EXPLORING")
