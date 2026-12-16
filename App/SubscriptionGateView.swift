@@ -79,8 +79,6 @@ struct SubscriptionGateView: View {
                     isAuthorized = true
                     hasCheckedOnce = true
                     return
-                } else {
-                    OwnerCredentialStore.delete()
                 }
             }
 
@@ -294,6 +292,14 @@ struct SubscriptionGateView: View {
         defer {
             isChecking = false
             hasCheckedOnce = true
+        }
+
+        if let savedOwnerKey = OwnerCredentialStore.load(),
+           await verifyOwnerAccessKey(savedOwnerKey) {
+            isAuthorized = true
+            verificationWarning = ""
+            errorMessage = ""
+            return
         }
 
         do {
