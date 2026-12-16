@@ -373,7 +373,7 @@ struct StoreView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("store_app_details_\\(app.id)")
+            .accessibilityIdentifier("store_app_details_\(app.id)")
             if let url = URL(string: app.ipaURL), url.scheme == "https" {
                 Link(destination: url) {
                     Label(isArabic ? "فتح رابط التحميل" : "OPEN DOWNLOAD LINK", systemImage: "arrow.down.circle.fill")
