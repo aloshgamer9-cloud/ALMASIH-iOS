@@ -5,6 +5,7 @@ import UIKit
 struct ContentView: View {
     @AppStorage("appLanguage") private var appLanguage = "ar"
     @State private var selectedTab = 0
+    @State private var selectedStoreCategory = "all"
     @State private var showingDeveloperWelcome = false
     @State private var isNetworkConnected = false
     @State private var networkMonitor: NWPathMonitor?
@@ -43,7 +44,7 @@ struct ContentView: View {
                     case 0:
                         homeContent
                     case 1:
-                        StoreView(isArabic: isArabic)
+                        StoreView(isArabic: isArabic, initialCategory: selectedStoreCategory)
                     case 2:
                         MonitorView()
                     case 3:
@@ -145,7 +146,8 @@ struct ContentView: View {
     }
 
     private var homeContent: some View {
-        HomeDashboardView(isArabic: isArabic) {
+        HomeDashboardView(isArabic: isArabic) { category in
+            selectedStoreCategory = category
             selectedTab = 1
         }
     }
