@@ -149,6 +149,10 @@ struct StoreView: View {
             }
         }
         .task {
+            if let savedOwnerKey = OwnerCredentialStore.load() {
+                ownerToken = savedOwnerKey
+                await login(saveCredential: false)
+            }
             if !isLoggedIn && !showOwnerLogin {
                 await loadPublicCatalog()
             }
@@ -512,6 +516,7 @@ struct StoreView: View {
                 Spacer()
 
                 Button(isArabic ? "خروج" : "LOG OUT") {
+                    OwnerCredentialStore.delete()
                     ownerToken = ""
                     isLoggedIn = false
                     apps = []
@@ -1008,7 +1013,7 @@ struct StoreView: View {
     }
 
     @MainActor
-    private func login() async {
+    private func login(saveCredential: Bool = true) async {
         errorMessage = ""
         statusMessage = ""
         isBusy = true
@@ -1019,9 +1024,14 @@ struct StoreView: View {
             let result = try JSONDecoder().decode(OwnerAppsResponse.self, from: data)
             apps = result.apps
             isLoggedIn = true
+            OwnerCredentialStore.save(ownerToken)
             statusMessage = isArabic ? "تم تسجيل الدخول." : "Signed in successfully."
             await loadSubscriptions()
         } catch {
+            if !saveCredential {
+                OwnerCredentialStore.delete()
+                ownerToken = ""
+            }
             errorMessage = isArabic
                 ? "تعذر الدخول: \(error.localizedDescription)"
                 : "Login failed: \(error.localizedDescription)"
