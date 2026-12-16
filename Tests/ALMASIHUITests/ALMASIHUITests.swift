@@ -257,6 +257,6 @@ final class ALMASIUITests: XCTestCase {
         sheeen.tap()
 
         XCTAssertTrue(app.staticTexts["SHEEEN MODULE"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.textFields["sheeen_room_note"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "sheeen_room_note").firstMatch.waitForExistence(timeout: 15))
     }
 }
