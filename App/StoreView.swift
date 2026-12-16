@@ -74,6 +74,7 @@ struct StoreView: View {
     @State private var ownerToken = ""
     @State private var showOwnerLogin = false
     @State private var catalogApps: [OwnerApp] = []
+    @State private var selectedDetailApp: OwnerApp?
     @State private var catalogSearch = ""
     @State private var selectedCategory = "all"
     @State private var catalogBusy = false
@@ -148,6 +149,11 @@ struct StoreView: View {
                     ? "تعذر اختيار الملف: \(error.localizedDescription)"
                     : "Could not select file: \(error.localizedDescription)"
             }
+        }
+        .sheet(item: $selectedDetailApp) { app in
+            StoreAppDetailView(app: app, isArabic: isArabic, category: categoryLabel(categoryFor(app)))
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
         .onAppear {
             selectedCategory = initialCategory
@@ -353,8 +359,21 @@ struct StoreView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.gray)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .lineLimit(3)
+                    .lineLimit(2)
             }
+            Button {
+                selectedDetailApp = app
+            } label: {
+                Label(isArabic ? "تفاصيل التطبيق" : "APP DETAILS", systemImage: "info.circle")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(accent)
+                    .frame(maxWidth: .infinity)
+                    .padding(9)
+                    .background(accent.opacity(0.09))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("store_app_details_\\(app.id)")
             if let url = URL(string: app.ipaURL), url.scheme == "https" {
                 Link(destination: url) {
                     Label(isArabic ? "فتح رابط التحميل" : "OPEN DOWNLOAD LINK", systemImage: "arrow.down.circle.fill")
@@ -1310,5 +1329,83 @@ struct StoreView: View {
         }
 
         return data
+    }
+}
+
+private struct StoreAppDetailView: View {
+    let app: OwnerApp
+    let isArabic: Bool
+    let category: String
+
+    @Environment(\.dismiss) private var dismiss
+    private let gold = Color(red: 0.78, green: 0.62, blue: 0.30)
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.035, green: 0.03, blue: 0.025).ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 17) {
+                    HStack {
+                        Spacer()
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark").font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(.white).padding(10)
+                                .background(Color.white.opacity(0.08)).clipShape(Circle())
+                        }
+                    }
+                    HStack(spacing: 14) {
+                        detailIcon
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(app.name).font(.system(size: 20, weight: .heavy)).foregroundStyle(.white)
+                            Text((isArabic ? "الإصدار " : "VERSION ") + app.version)
+                                .font(.system(size: 11, weight: .bold)).foregroundStyle(gold)
+                            Text(category).font(.system(size: 10, weight: .medium)).foregroundStyle(.gray)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(isArabic ? "حول التطبيق" : "ABOUT THIS APP")
+                            .font(.system(size: 11, weight: .heavy)).foregroundStyle(gold)
+                        Text(app.description?.isEmpty == false ? app.description! : (isArabic ? "لا يوجد وصف مضاف لهذا التطبيق." : "No description provided."))
+                            .font(.system(size: 12)).foregroundStyle(.white.opacity(0.82))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let url = URL(string: app.ipaURL), url.scheme?.lowercased() == "https" {
+                        Link(destination: url) {
+                            Label(isArabic ? "فتح رابط ملف التطبيق" : "OPEN APP FILE LINK", systemImage: "arrow.down.circle.fill")
+                                .font(.system(size: 12, weight: .heavy)).foregroundStyle(.black)
+                                .frame(maxWidth: .infinity).padding(14).background(gold)
+                                .clipShape(RoundedRectangle(cornerRadius: 11))
+                        }
+                    } else {
+                        Text(isArabic ? "رابط التحميل غير متاح حالياً." : "Download link is currently unavailable.")
+                            .font(.system(size: 11)).foregroundStyle(.orange)
+                    }
+                    Text(isArabic ? "ملاحظة: فتح ملف IPA لا يعني تثبيته تلقائياً؛ قد تحتاج إلى طريقة توقيع وتثبيت متوافقة مع iOS." : "Note: Opening an IPA file does not install it automatically; a compatible iOS signing and installation method may be required.")
+                        .font(.system(size: 10)).foregroundStyle(.gray)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(20)
+            }
+        }
+        .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
+        .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var detailIcon: some View {
+        if let raw = app.iconURL, let url = URL(string: raw), url.scheme?.lowercased() == "https" {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image { image.resizable().scaledToFill() }
+                else { Image(systemName: "app.fill").resizable().scaledToFit().padding(17).foregroundStyle(gold) }
+            }
+            .frame(width: 76, height: 76).background(gold.opacity(0.10))
+            .clipShape(RoundedRectangle(cornerRadius: 17))
+        } else {
+            Image(systemName: "app.fill").resizable().scaledToFit().padding(17)
+                .foregroundStyle(gold).frame(width: 76, height: 76)
+                .background(gold.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 17))
+        }
     }
 }
