@@ -35,6 +35,14 @@ final class ALMASIUITests: XCTestCase {
         )
     }
 
+    func testHomeCategoryOpensMatchingStoreFilter() {
+        app.buttons["home_category_games"].tap()
+        XCTAssertTrue(
+            app.buttons["store_category_games"].waitForExistence(timeout: 10),
+            "Games category should open in the store"
+        )
+    }
+
     func testOwnerLoginPanelCanBeOpened() {
         app.buttons["tab_1"].tap()
         app.buttons["store_owner_access"].tap()
