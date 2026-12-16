@@ -6,6 +6,10 @@ on:
   push:
     branches:
       - main
+      - feature/storefront-redesign
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -144,6 +148,7 @@ jobs:
 
   publish-release:
     name: Publish Download Release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [build-unsigned-ipa]
     runs-on: ubuntu-latest
 

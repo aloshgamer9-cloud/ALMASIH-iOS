@@ -35,12 +35,29 @@ final class ALMASIUITests: XCTestCase {
         )
     }
 
+    func testHomeCategoryOpensMatchingStoreFilter() {
+        app.buttons["home_category_games"].tap()
+        XCTAssertTrue(
+            app.buttons["store_category_games"].waitForExistence(timeout: 10),
+            "Games category should open in the store"
+        )
+    }
+
+    func testFavoritesFilterIsAvailable() {
+        app.buttons["tab_1"].tap()
+        let favorites = app.buttons["store_category_favorites"]
+        XCTAssertTrue(favorites.waitForExistence(timeout: 15))
+        favorites.tap()
+        XCTAssertTrue(app.buttons["store_public_refresh"].exists)
+    }
     func testOwnerLoginPanelCanBeOpened() {
         app.buttons["tab_1"].tap()
         app.buttons["store_owner_access"].tap()
 
         XCTAssertTrue(
-            app.buttons["store_owner_login"].waitForExistence(timeout: 15),
+            app.descendants(matching: .any)
+                .matching(identifier: "store_owner_login").firstMatch
+                .waitForExistence(timeout: 15),
             "Owner login action was not found"
         )
         XCTAssertTrue(app.secureTextFields["store_owner_token"].exists)

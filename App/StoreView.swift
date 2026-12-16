@@ -69,12 +69,15 @@ private struct OwnerAPIError: Decodable {
 
 struct StoreView: View {
     let isArabic: Bool
+    let initialCategory: String
 
     @State private var ownerToken = ""
     @State private var showOwnerLogin = false
     @State private var catalogApps: [OwnerApp] = []
+    @State private var selectedDetailApp: OwnerApp?
     @State private var catalogSearch = ""
     @State private var selectedCategory = "all"
+    @AppStorage("almasih_store_favorite_app_ids") private var favoriteAppIDsStorage = ""
     @State private var catalogBusy = false
     @State private var catalogError = ""
     @State private var isLoggedIn = false
@@ -129,6 +132,13 @@ struct StoreView: View {
             }
             .padding(16)
         }
+        .refreshable {
+            if !isLoggedIn && !showOwnerLogin {
+                await loadPublicCatalog()
+            } else if isLoggedIn {
+                await refreshDashboard()
+            }
+        }
         .background(Color(red: 0.035, green: 0.03, blue: 0.025))
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
@@ -147,6 +157,14 @@ struct StoreView: View {
                     ? "تعذر اختيار الملف: \(error.localizedDescription)"
                     : "Could not select file: \(error.localizedDescription)"
             }
+        }
+        .sheet(item: $selectedDetailApp) { app in
+            StoreAppDetailView(app: app, isArabic: isArabic, category: categoryLabel(categoryFor(app)))
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .onAppear {
+            selectedCategory = initialCategory
         }
         .task {
             if !isLoggedIn && !showOwnerLogin {
@@ -188,6 +206,7 @@ struct StoreView: View {
                     .font(.system(size: 12))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .accessibilityIdentifier("store_catalog_search")
                 if !catalogSearch.isEmpty {
                     Button { catalogSearch = "" } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.gray)
@@ -199,21 +218,27 @@ struct StoreView: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 10))
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    categoryChip("all", isArabic ? "الكل" : "ALL")
-                    categoryChip("social", isArabic ? "التواصل" : "SOCIAL")
-                    categoryChip("entertainment", isArabic ? "الترفيه" : "ENTERTAINMENT")
-                    categoryChip("games", isArabic ? "الألعاب" : "GAMES")
-                    categoryChip("tools", isArabic ? "الأدوات" : "TOOLS")
-                    categoryChip("other", isArabic ? "أخرى" : "OTHER")
-                }
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 82), spacing: 8)],
+                alignment: .leading,
+                spacing: 8
+            ) {
+                categoryChip("all", isArabic ? "الكل" : "ALL")
+                categoryChip("social", isArabic ? "التواصل" : "SOCIAL")
+                categoryChip("entertainment", isArabic ? "الترفيه" : "ENTERTAINMENT")
+                categoryChip("games", isArabic ? "الألعاب" : "GAMES")
+                categoryChip("tools", isArabic ? "الأدوات" : "TOOLS")
+                categoryChip("other", isArabic ? "أخرى" : "OTHER")
+                categoryChip("favorites", isArabic ? "المفضلة" : "FAVORITES")
             }
 
             HStack {
                 Label(isArabic ? "التطبيقات المتاحة" : "AVAILABLE APPS", systemImage: "square.grid.2x2.fill")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(accent)
+                Text(isArabic ? "\(visibleCatalogApps.count) تطبيق" : "\(visibleCatalogApps.count) APPS")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.gray)
                 Spacer()
                 Button {
                     Task { await loadPublicCatalog() }
@@ -249,9 +274,24 @@ struct StoreView: View {
             } else if visibleCatalogApps.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "square.stack.3d.up").font(.system(size: 25)).foregroundStyle(accent)
-                    Text(isArabic ? "لا توجد تطبيقات ضمن هذا القسم حالياً." : "No apps in this category yet.")
+                    Text(isArabic ? "ما لكينا تطبيقات تطابق بحثك بهذا القسم." : "No apps match your search in this category.")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.gray)
+                        .multilineTextAlignment(.center)
+                    Button {
+                        catalogSearch = ""
+                        selectedCategory = "all"
+                    } label: {
+                        Text(isArabic ? "عرض كل التطبيقات" : "SHOW ALL APPS")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .background(accent)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("store_show_all_apps")
                 }
                 .frame(maxWidth: .infinity)
                 .padding(24)
@@ -286,10 +326,21 @@ struct StoreView: View {
                 app.name.localizedCaseInsensitiveContains(query) ||
                 (app.description ?? "").localizedCaseInsensitiveContains(query)
             let category = categoryFor(app)
-            return matchesSearch && (selectedCategory == "all" || selectedCategory == category)
+            let matchesCategory = selectedCategory == "all" || selectedCategory == "favorites" || selectedCategory == category
+            let matchesFavorites = selectedCategory != "favorites" || favoriteAppIDs.contains(app.id)
+            return matchesSearch && matchesCategory && matchesFavorites
         }
     }
 
+    private var favoriteAppIDs: Set<String> {
+        Set(favoriteAppIDsStorage.split(separator: ",").map(String.init))
+    }
+
+    private func toggleFavorite(_ app: OwnerApp) {
+        var ids = favoriteAppIDs
+        if ids.contains(app.id) { ids.remove(app.id) } else { ids.insert(app.id) }
+        favoriteAppIDsStorage = ids.sorted().joined(separator: ",")
+    }
     private func categoryFor(_ app: OwnerApp) -> String {
         let text = (app.name + " " + (app.description ?? "")).lowercased()
         if ["telegram", "whatsapp", "instagram", "facebook", "messenger", "snapchat", "discord", "signal", "تواصل", "مراسلة", "دردشة"].contains(where: { text.contains($0) }) {
@@ -311,7 +362,12 @@ struct StoreView: View {
         Button {
             selectedCategory = key
         } label: {
-            Text(title)
+            HStack(spacing: 5) {
+                if key == "favorites" {
+                    Image(systemName: "heart.fill").font(.system(size: 8, weight: .bold))
+                }
+                Text(title)
+            }
                 .font(.system(size: 9, weight: .heavy))
                 .foregroundStyle(selectedCategory == key ? .black : accent)
                 .padding(.horizontal, 13)
@@ -321,6 +377,7 @@ struct StoreView: View {
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("store_category_\(key)")
     }
 
     private func publicAppCard(_ app: OwnerApp) -> some View {
@@ -339,18 +396,41 @@ struct StoreView: View {
                         .foregroundStyle(.gray)
                 }
                 Spacer()
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(accent)
+                Button {
+                    toggleFavorite(app)
+                } label: {
+                    Image(systemName: favoriteAppIDs.contains(app.id) ? "heart.fill" : "heart")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(favoriteAppIDs.contains(app.id) ? accent : .gray)
+                        .padding(9)
+                        .background(accent.opacity(0.08))
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(favoriteAppIDs.contains(app.id) ? (isArabic ? "إزالة من المفضلة" : "Remove from favorites") : (isArabic ? "إضافة إلى المفضلة" : "Add to favorites"))
+                .accessibilityIdentifier("store_favorite_\(app.id)")
             }
             if let description = app.description, !description.isEmpty {
                 Text(description)
                     .font(.system(size: 10))
                     .foregroundStyle(.gray)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .lineLimit(3)
+                    .lineLimit(2)
             }
-            if let url = URL(string: app.ipaURL), url.scheme == "https" {
+            Button {
+                selectedDetailApp = app
+            } label: {
+                Label(isArabic ? "تفاصيل التطبيق" : "APP DETAILS", systemImage: "info.circle")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(accent)
+                    .frame(maxWidth: .infinity)
+                    .padding(9)
+                    .background(accent.opacity(0.09))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("store_app_details_\(app.id)")
+            if let url = URL(string: app.ipaURL), url.scheme?.lowercased() == "https" {
                 Link(destination: url) {
                     Label(isArabic ? "فتح رابط التحميل" : "OPEN DOWNLOAD LINK", systemImage: "arrow.down.circle.fill")
                         .font(.system(size: 10, weight: .bold))
@@ -809,7 +889,13 @@ struct StoreView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8))
 
                             Button {
-                                let value = Int(subscriptionDurationDrafts[item.id] ?? String(item.durationDays))
+                                let rawValue = subscriptionDurationDrafts[item.id] ?? String(item.durationDays)
+                                guard let value = Int(rawValue), (1...3650).contains(value) else {
+                                    errorMessage = isArabic
+                                        ? "أدخل مدة صحيحة من يوم واحد إلى 3650 يوماً."
+                                        : "Enter a valid duration from 1 to 3650 days."
+                                    return
+                                }
                                 Task { await updateSubscription(item, durationDays: value, isActive: nil) }
                             } label: {
                                 Image(systemName: "calendar.badge.clock")
@@ -1234,6 +1320,11 @@ struct StoreView: View {
             return
         }
 
+        guard durationDays != nil || isActive != nil else {
+            errorMessage = isArabic ? "لا يوجد تغيير لحفظه." : "There is no change to save."
+            return
+        }
+
         var body: [String: Any] = [:]
         if let durationDays { body["duration_days"] = durationDays }
         if let isActive { body["is_active"] = isActive }
@@ -1305,5 +1396,83 @@ struct StoreView: View {
         }
 
         return data
+    }
+}
+
+private struct StoreAppDetailView: View {
+    let app: OwnerApp
+    let isArabic: Bool
+    let category: String
+
+    @Environment(\.dismiss) private var dismiss
+    private let gold = Color(red: 0.78, green: 0.62, blue: 0.30)
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.035, green: 0.03, blue: 0.025).ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 17) {
+                    HStack {
+                        Spacer()
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark").font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(.white).padding(10)
+                                .background(Color.white.opacity(0.08)).clipShape(Circle())
+                        }
+                    }
+                    HStack(spacing: 14) {
+                        detailIcon
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(app.name).font(.system(size: 20, weight: .heavy)).foregroundStyle(.white)
+                            Text((isArabic ? "الإصدار " : "VERSION ") + app.version)
+                                .font(.system(size: 11, weight: .bold)).foregroundStyle(gold)
+                            Text(category).font(.system(size: 10, weight: .medium)).foregroundStyle(.gray)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(isArabic ? "حول التطبيق" : "ABOUT THIS APP")
+                            .font(.system(size: 11, weight: .heavy)).foregroundStyle(gold)
+                        Text(app.description?.isEmpty == false ? app.description! : (isArabic ? "لا يوجد وصف مضاف لهذا التطبيق." : "No description provided."))
+                            .font(.system(size: 12)).foregroundStyle(.white.opacity(0.82))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let url = URL(string: app.ipaURL), url.scheme?.lowercased() == "https" {
+                        Link(destination: url) {
+                            Label(isArabic ? "فتح رابط ملف التطبيق" : "OPEN APP FILE LINK", systemImage: "arrow.down.circle.fill")
+                                .font(.system(size: 12, weight: .heavy)).foregroundStyle(.black)
+                                .frame(maxWidth: .infinity).padding(14).background(gold)
+                                .clipShape(RoundedRectangle(cornerRadius: 11))
+                        }
+                    } else {
+                        Text(isArabic ? "رابط التحميل غير متاح حالياً." : "Download link is currently unavailable.")
+                            .font(.system(size: 11)).foregroundStyle(.orange)
+                    }
+                    Text(isArabic ? "ملاحظة: فتح ملف IPA لا يعني تثبيته تلقائياً؛ قد تحتاج إلى طريقة توقيع وتثبيت متوافقة مع iOS." : "Note: Opening an IPA file does not install it automatically; a compatible iOS signing and installation method may be required.")
+                        .font(.system(size: 10)).foregroundStyle(.gray)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(20)
+            }
+        }
+        .environment(\.layoutDirection, isArabic ? .rightToLeft : .leftToRight)
+        .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var detailIcon: some View {
+        if let raw = app.iconURL, let url = URL(string: raw), url.scheme?.lowercased() == "https" {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image { image.resizable().scaledToFill() }
+                else { Image(systemName: "app.fill").resizable().scaledToFit().padding(17).foregroundStyle(gold) }
+            }
+            .frame(width: 76, height: 76).background(gold.opacity(0.10))
+            .clipShape(RoundedRectangle(cornerRadius: 17))
+        } else {
+            Image(systemName: "app.fill").resizable().scaledToFit().padding(17)
+                .foregroundStyle(gold).frame(width: 76, height: 76)
+                .background(gold.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 17))
+        }
     }
 }
