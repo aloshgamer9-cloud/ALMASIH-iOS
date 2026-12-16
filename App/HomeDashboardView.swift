@@ -2,7 +2,7 @@ import SwiftUI
 
 struct HomeDashboardView: View {
     let isArabic: Bool
-    let openStore: () -> Void
+    let openStore: (String) -> Void
 
     private let gold = Color(red: 0.78, green: 0.62, blue: 0.30)
     private let panel = Color(red: 0.075, green: 0.067, blue: 0.052)
@@ -30,7 +30,7 @@ struct HomeDashboardView: View {
                 HStack {
                     sectionHeading(isArabic ? "استكشف المتجر" : "EXPLORE STORE")
                     Spacer()
-                    Button(action: openStore) {
+                    Button { openStore(item.3) } {
                         HStack(spacing: 5) {
                             Text(isArabic ? "عرض الكل" : "VIEW ALL")
                             Image(systemName: isArabic ? "arrow.left" : "arrow.right")
@@ -41,8 +41,9 @@ struct HomeDashboardView: View {
                     .buttonStyle(.plain)
                 }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 11) {
-                    ForEach(categories, id: \.3) { item in
-                        Button(action: openStore) {
+                    ForEach(0..<categories.count, id: \.self) { index in
+                        let item = categories[index]
+                        Button { openStore("all") } {
                             HStack(spacing: 11) {
                                 Image(systemName: item.0)
                                     .font(.system(size: 19, weight: .semibold))
