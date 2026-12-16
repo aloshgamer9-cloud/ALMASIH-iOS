@@ -1028,10 +1028,6 @@ struct StoreView: View {
             statusMessage = isArabic ? "تم تسجيل الدخول." : "Signed in successfully."
             await loadSubscriptions()
         } catch {
-            if !saveCredential {
-                OwnerCredentialStore.delete()
-                ownerToken = ""
-            }
             errorMessage = isArabic
                 ? "تعذر الدخول: \(error.localizedDescription)"
                 : "Login failed: \(error.localizedDescription)"
