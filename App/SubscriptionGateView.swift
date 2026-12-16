@@ -30,6 +30,7 @@ struct SubscriptionGateView: View {
     @State private var isChecking = false
     @State private var isActivating = false
     @State private var inviteCode = ""
+    @State private var ownerAccessKey = ""
     @State private var errorMessage = ""
     @State private var verificationWarning = ""
     @State private var expiryText = ""
@@ -72,6 +73,17 @@ struct SubscriptionGateView: View {
             if deviceID.isEmpty {
                 deviceID = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
             }
+
+            if let savedOwnerKey = OwnerCredentialStore.load() {
+                if await verifyOwnerAccessKey(savedOwnerKey) {
+                    isAuthorized = true
+                    hasCheckedOnce = true
+                    return
+                } else {
+                    OwnerCredentialStore.delete()
+                }
+            }
+
             await checkSubscription(silent: false)
 
             while !Task.isCancelled {
@@ -168,6 +180,34 @@ struct SubscriptionGateView: View {
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 16))
 
+                    VStack(alignment: .leading, spacing: 10) {
+                        Divider().overlay(Color.white.opacity(0.12))
+                        Text("دخول المالك")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(gold)
+                        SecureField("مفتاح إدارة المالك", text: $ownerAccessKey)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .textFieldStyle(.roundedBorder)
+                            .accessibilityIdentifier("owner_access_key")
+                        Button {
+                            Task { await activateOwnerAccess() }
+                        } label: {
+                            Label("دخول المالك بدون اشتراك", systemImage: "crown.fill")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(.black)
+                                .frame(maxWidth: .infinity)
+                                .padding(13)
+                                .background(gold)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isActivating || ownerAccessKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    .padding(14)
+                    .background(Color.white.opacity(0.035))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+
                     if isChecking && !hasCheckedOnce {
                         ProgressView("جارٍ التحقق من الاشتراك...")
                             .tint(gold)
@@ -206,6 +246,44 @@ struct SubscriptionGateView: View {
         }
         .environment(\.layoutDirection, .rightToLeft)
         .preferredColorScheme(.dark)
+    }
+
+    @MainActor
+    private func verifyOwnerAccessKey(_ key: String) async -> Bool {
+        guard let url = URL(string: baseURL + "/owner/apps") else { return false }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 15
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        do {
+            let (_, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse else { return false }
+            return (200...299).contains(http.statusCode)
+        } catch {
+            return false
+        }
+    }
+
+    @MainActor
+    private func activateOwnerAccess() async {
+        let key = ownerAccessKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard key.count >= 24 else {
+            errorMessage = "مفتاح المالك غير صالح."
+            return
+        }
+        isActivating = true
+        errorMessage = ""
+        defer { isActivating = false }
+        guard await verifyOwnerAccessKey(key) else {
+            errorMessage = "تعذر التحقق من صلاحية المالك. تحقق من المفتاح واتصال الإنترنت."
+            return
+        }
+        OwnerCredentialStore.save(key)
+        ownerAccessKey = ""
+        isAuthorized = true
+        hasCheckedOnce = true
+        errorMessage = ""
+        verificationWarning = ""
     }
 
     @MainActor
