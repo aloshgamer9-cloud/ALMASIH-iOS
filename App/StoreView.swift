@@ -69,7 +69,7 @@ private struct OwnerAPIError: Decodable {
 
 struct StoreView: View {
     let isArabic: Bool
-    let initialCategory: String = "all"
+    let initialCategory: String
 
     @State private var ownerToken = ""
     @State private var showOwnerLogin = false
@@ -428,7 +428,7 @@ struct StoreView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("store_app_details_\(app.id)")
-            if let url = URL(string: app.ipaURL), url.scheme == "https" {
+            if let url = URL(string: app.ipaURL), url.scheme?.lowercased() == "https" {
                 Link(destination: url) {
                     Label(isArabic ? "فتح رابط التحميل" : "OPEN DOWNLOAD LINK", systemImage: "arrow.down.circle.fill")
                         .font(.system(size: 10, weight: .bold))
