@@ -887,7 +887,13 @@ struct StoreView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8))
 
                             Button {
-                                let value = Int(subscriptionDurationDrafts[item.id] ?? String(item.durationDays))
+                                let rawValue = subscriptionDurationDrafts[item.id] ?? String(item.durationDays)
+                                guard let value = Int(rawValue), (1...3650).contains(value) else {
+                                    errorMessage = isArabic
+                                        ? "أدخل مدة صحيحة من يوم واحد إلى 3650 يوماً."
+                                        : "Enter a valid duration from 1 to 3650 days."
+                                    return
+                                }
                                 Task { await updateSubscription(item, durationDays: value, isActive: nil) }
                             } label: {
                                 Image(systemName: "calendar.badge.clock")
@@ -1309,6 +1315,11 @@ struct StoreView: View {
             errorMessage = isArabic
                 ? "أدخل مدة من يوم واحد إلى 3650 يوماً."
                 : "Enter a duration from 1 to 3650 days."
+            return
+        }
+
+        guard durationDays != nil || isActive != nil else {
+            errorMessage = isArabic ? "لا يوجد تغيير لحفظه." : "There is no change to save."
             return
         }
 
