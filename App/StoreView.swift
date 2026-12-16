@@ -218,16 +218,18 @@ struct StoreView: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.08), lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 10))
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    categoryChip("all", isArabic ? "الكل" : "ALL")
-                    categoryChip("social", isArabic ? "التواصل" : "SOCIAL")
-                    categoryChip("entertainment", isArabic ? "الترفيه" : "ENTERTAINMENT")
-                    categoryChip("games", isArabic ? "الألعاب" : "GAMES")
-                    categoryChip("tools", isArabic ? "الأدوات" : "TOOLS")
-                    categoryChip("other", isArabic ? "أخرى" : "OTHER")
-                    categoryChip("favorites", isArabic ? "المفضلة" : "FAVORITES")
-                }
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 82), spacing: 8)],
+                alignment: .leading,
+                spacing: 8
+            ) {
+                categoryChip("all", isArabic ? "الكل" : "ALL")
+                categoryChip("social", isArabic ? "التواصل" : "SOCIAL")
+                categoryChip("entertainment", isArabic ? "الترفيه" : "ENTERTAINMENT")
+                categoryChip("games", isArabic ? "الألعاب" : "GAMES")
+                categoryChip("tools", isArabic ? "الأدوات" : "TOOLS")
+                categoryChip("other", isArabic ? "أخرى" : "OTHER")
+                categoryChip("favorites", isArabic ? "المفضلة" : "FAVORITES")
             }
 
             HStack {
