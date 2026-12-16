@@ -324,7 +324,7 @@ struct StoreView: View {
                 app.name.localizedCaseInsensitiveContains(query) ||
                 (app.description ?? "").localizedCaseInsensitiveContains(query)
             let category = categoryFor(app)
-            let matchesCategory = selectedCategory == "all" || selectedCategory == category
+            let matchesCategory = selectedCategory == "all" || selectedCategory == "favorites" || selectedCategory == category
             let matchesFavorites = selectedCategory != "favorites" || favoriteAppIDs.contains(app.id)
             return matchesSearch && matchesCategory && matchesFavorites
         }
