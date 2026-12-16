@@ -39,6 +39,7 @@ struct HomeDashboardView: View {
                         .foregroundStyle(gold)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("home_view_all")
                 }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 11) {
                     ForEach(0..<categories.count, id: \.self) { index in
@@ -72,6 +73,7 @@ struct HomeDashboardView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 15))
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("home_category_\(item.3)")
                     }
                 }
                 VStack(alignment: .leading, spacing: 12) {
@@ -165,6 +167,7 @@ struct HomeDashboardView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
+                .accessibilityIdentifier("home_start_exploring")
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
