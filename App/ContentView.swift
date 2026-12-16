@@ -144,9 +144,10 @@ struct ContentView: View {
         return isNetworkConnected ? "NETWORK CONNECTED" : "OFFLINE"
     }
 
-    // The Home tab is intentionally kept clear as requested.
     private var homeContent: some View {
-        Color.clear
+        HomeDashboardView(isArabic: isArabic) {
+            selectedTab = 1
+        }
     }
 
     private var bottomNavigation: some View {
