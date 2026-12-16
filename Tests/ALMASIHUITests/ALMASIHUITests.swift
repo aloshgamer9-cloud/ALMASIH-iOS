@@ -43,6 +43,13 @@ final class ALMASIUITests: XCTestCase {
         )
     }
 
+    func testFavoritesFilterIsAvailable() {
+        app.buttons["tab_1"].tap()
+        let favorites = app.buttons["store_category_favorites"]
+        XCTAssertTrue(favorites.waitForExistence(timeout: 15))
+        favorites.tap()
+        XCTAssertTrue(app.buttons["store_public_refresh"].exists)
+    }
     func testOwnerLoginPanelCanBeOpened() {
         app.buttons["tab_1"].tap()
         app.buttons["store_owner_access"].tap()
